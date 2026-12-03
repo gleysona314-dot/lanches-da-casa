@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lanches da Casa</title>
+<style>
+:root{--bg:#101010;--panel:#1c1c1c;--gold:#f2a900;--text:#fff;--muted:#bbb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{padding:28px 18px;text-align:center;background:#171717;border-bottom:2px solid var(--gold)}
+header h1{margin:0;color:var(--gold);font-size:clamp(28px,5vw,42px)}header p{margin:8px 0 0;color:var(--muted)}
+main{max-width:1050px;margin:24px auto;padding:0 16px;display:grid;grid-template-columns:1.5fr 1fr;gap:20px}
+section,.product,.cart{background:var(--panel);border:1px solid #333;border-radius:14px;padding:18px}
+h2{margin-top:0;color:var(--gold)}.product{margin:12px 0;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.product p{margin:6px 0;color:var(--muted)}button{border:0;border-radius:8px;padding:10px 14px;background:var(--gold);font-weight:bold;cursor:pointer;color:#171717}
+button.secondary{background:#333;color:#fff}.price{font-weight:bold;white-space:nowrap}
+small,.muted{color:var(--muted)}label{display:block;margin:12px 0 5px}input,select,textarea{width:100%;padding:11px;border-radius:8px;border:1px solid #444;background:#111;color:#fff}
+.option{display:flex;justify-content:space-between;align-items:center;margin:8px 0;padding:8px;background:#151515;border-radius:8px}
+.qty{display:flex;align-items:center;gap:8px}.qty button{padding:5px 10px}.cart-item{border-bottom:1px solid #444;padding:10px 0}.total{font-size:20px;font-weight:bold;margin:16px 0}.full{width:100%;margin-top:10px}
+@media(max-width:760px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>🍟 Lanches da Casa</h1><p>Seu lanche favorito, feito com carinho!</p></header>
+<main>
+<section>
+<h2>Nosso cardápio</h2>
+<div class="product"><div><strong>Batata pequena</strong><p>Batata crocante. Adicione seus acompanhamentos favoritos.</p><span class="price">R$ 15,00</span></div><button onclick="openBatata()">Personalizar</button></div>
+<div class="product"><div><strong>Temaki</strong><p>Delicioso temaki.</p><span class="price">R$ 24,99</span></div><button onclick="add('Temaki',24.99)">Adicionar</button></div>
+<div class="product"><div><strong>Copos com frutas</strong><p>Morango, uva ou banana com creme de avelã e Ninho, ou salada de frutas.</p><span class="price">A partir de R$ 9,99</span></div><button onclick="openFrutas()">Escolher</button></div>
+<p class="muted">Mais produtos poderão ser adicionados posteriormente pelo administrador, após a configuração do painel.</p>
+</section>
+<aside class="cart">
+<h2>Seu carrinho</h2><div id="cart"><p class="muted">Seu carrinho está vazio.</p></div>
+<div class="total" id="subtotal">Subtotal: R$ 0,00</div>
+<label>Tipo de pedido</label><select id="tipo" onchange="render()"><option value="entrega">Entrega (+ R$ 3,00)</option><option value="retirada">Retirada no local (grátis)</option></select>
+<div class="total" id="total">Total: R$ 0,00</div>
+<h2>Dados do pedido</h2>
+<label>Nome</label><input id="nome" placeholder="Seu nome">
+<label>Telefone / WhatsApp</label><input id="telefone" placeholder="(00) 00000-0000">
+<label>Endereço</label><input id="endereco" placeholder="Rua, número e bairro">
+<label>Complemento / referência</label><input id="referencia" placeholder="Opcional">
+<label>Forma de pagamento</label><select id="pagamento" onchange="troco()"><option>PIX</option><option>Dinheiro</option><option>Cartão de crédito</option><option>Cartão de débito</option></select>
+<div id="campoTroco" style="display:none"><label>Precisa de troco para quanto?</label><input id="troco" placeholder="Ex.: R$ 50,00"></div>
+<label>Observações</label><textarea id="obs" rows="2" placeholder="Alguma observação?"></textarea>
+<button class="full" onclick="enviar()">Finalizar pedido pelo WhatsApp</button>
+<p class="muted">O WhatsApp da loja ainda precisa ser configurado para receber pedidos. Nenhum pagamento é processado por esta demonstração.</p>
+</aside>
+</main>
+<script>
+let cart=[];
+const money=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+function add(name,price,details=''){cart.push({name,price,details});render()}
+function openBatata(){
+ let opts=['Calabresa','Bacon','Queijo','Molho da casa','Cheddar','Catupiry'];
+ let chosen=[];
+ let html='<h3>Batata pequena — R$ 15,00</h3><p>Cada unidade de adicional custa R$ 2,50 (até 3 por tipo).</p>';
+ opts.forEach((o,i)=>html+=`<div class="option"><span>${o} (+ R$ 2,50)</span><div class="qty"><button class="secondary" onclick="change(${i},-1)">−</button><b id="q${i}">0</b><button onclick="change(${i},1)">+</button></div></div>`);
+ html+='<p id="batataTotal">Total: R$ 15,00</p><button onclick="addBatata()">Adicionar ao carrinho</button> <button class="secondary" onclick="document.getElementById(\'modal\').remove()">Cancelar</button>';
+ modal(html);window.batataOpts=opts;window.batataQty=[0,0,0,0,0,0];
+}
+function change(i,d){batataQty[i]=Math.max(0,Math.min(3,batataQty[i]+d));document.getElementById('q'+i).textContent=batataQty[i];document.getElementById('batataTotal').textContent='Total: '+money(15+batataQty.reduce((a,b)=>a+b,0)*2.5)}
+function addBatata(){let details=batataOpts.map((o,i)=>batataQty[i]?`${batataQty[i]}x ${o}`:null).filter(Boolean).join(', ');add('Batata pequena',15+batataQty.reduce((a,b)=>a+b,0)*2.5,details);document.getElementById('modal').remove()}
+function openFrutas(){modal(`<h3>Escolha seu copo</h3><label>Sabor</label><select id="sabor"><option value="9.99">Morango com creme de avelã e Ninho — R$ 9,99</option><option value="9.99">Uva com creme de avelã e Ninho — R$ 9,99</option><option value="9.99">Banana com creme de avelã e Ninho — R$ 9,99</option><option value="14.99">Salada de frutas — R$ 14,99</option></select><button onclick="let s=document.getElementById('sabor');add('Copo com frutas',Number(s.value),s.options[s.selectedIndex].text);document.getElementById('modal').remove()">Adicionar</button> <button class="secondary" onclick="document.getElementById('modal').remove()">Cancelar</button>`)}
+function modal(content){let old=document.getElementById('modal');if(old)old.remove();let d=document.createElement('div');d.id='modal';d.style='position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:18px;z-index:5';d.innerHTML=`<div style="background:#202020;border:1px solid #555;border-radius:14px;padding:20px;width:min(500px,100%);max-height:90vh;overflow:auto">${content}</div>`;document.body.appendChild(d)}
+function render(){let el=document.getElementById('cart');if(!cart.length)el.innerHTML='<p class="muted">Seu carrinho está vazio.</p>';else el.innerHTML=cart.map((x,i)=>`<div class="cart-item"><b>${x.name}</b> — ${money(x.price)}<br><small>${x.details||''}</small><br><button class="secondary" onclick="cart.splice(${i},1);render()">Remover</button></div>`).join('');let sub=cart.reduce((a,x)=>a+x.price,0),fee=document.getElementById('tipo').value==='entrega'?3:0;document.getElementById('subtotal').textContent='Subtotal: '+money(sub);document.getElementById('total').textContent='Total: '+money(sub+fee)}
+function troco(){document.getElementById('campoTroco').style.display=document.getElementById('pagamento').value==='Dinheiro'?'block':'none'}
+function enviar(){if(!cart.length)return alert('Adicione pelo menos um produto.');if(!document.getElementById('nome').value.trim())return alert('Informe seu nome.');alert('Demonstração: configure o número de WhatsApp da loja para receber pedidos.')}
+</script>
+</body></html>
