@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redefinir senha | Lanches da Casa</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#101010;--panel:#1d1d1d;--gold:#f2a900;--muted:#aaa}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--bg);color:#fff;font:16px Arial,sans-serif}
+main{width:min(100%,440px);background:var(--panel);border:1px solid #383838;border-radius:14px;padding:26px}
+h1{color:var(--gold);font-size:25px;margin:0 0 10px}p{color:var(--muted);line-height:1.5}
+label{display:block;margin:16px 0 6px}input{width:100%;padding:13px;border-radius:8px;border:1px solid #555;background:#111;color:#fff;font:inherit}
+button{width:100%;margin-top:18px;padding:13px;border:0;border-radius:8px;background:var(--gold);color:#111;font: bold 16px Arial;cursor:pointer}
+#msg{margin-top:16px;overflow-wrap:anywhere}.hidden{display:none!important}
+a{color:var(--gold)}
+</style>
+</head>
+<body>
+<main>
+<h1>🔐 Criar nova senha</h1>
+<p>Digite uma nova senha para sua conta administradora do Lanches da Casa.</p>
+<form id="form" class="hidden">
+<label for="senha">Nova senha</label>
+<input id="senha" type="password" minlength="8" autocomplete="new-password" required placeholder="Digite a nova senha">
+<label for="confirmar">Confirme a nova senha</label>
+<input id="confirmar" type="password" minlength="8" autocomplete="new-password" required placeholder="Digite novamente">
+<button type="submit">Salvar nova senha</button>
+</form>
+<p id="msg">Validando o link de recuperação...</p>
+</main>
+<script>
+const SUPABASE_URL='https://fwipnejawxpzwyhllvcj.supabase.co';
+const SUPABASE_KEY='sb_publishable_LvLQ0YP8cCe7ClLOeGVU0Q_aa2dxSM8';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const form=document.getElementById('form');
+const msg=document.getElementById('msg');
+let recoveryReady=false;
+function showError(message){msg.textContent=message;form.classList.add('hidden')}
+db.auth.onAuthStateChange((event,session)=>{
+ if(event==='PASSWORD_RECOVERY' && session){
+  recoveryReady=true;
+  msg.textContent='Link validado. Agora escolha sua nova senha.';
+  form.classList.remove('hidden');
+ }
+});
+(async()=>{
+ const {data:{session},error}=await db.auth.getSession();
+ if(error){showError('Não foi possível validar o link. Solicite uma nova recuperação de senha.');return}
+ if(session){
+  recoveryReady=true;
+  msg.textContent='Link validado. Agora escolha sua nova senha.';
+  form.classList.remove('hidden');
+ }else if(!location.hash && !location.search){
+  showError('Este link não contém os dados de recuperação. Solicite um novo e-mail.');
+ }else{
+  setTimeout(async()=>{
+   if(!recoveryReady){
+    const {data:{session:current}}=await db.auth.getSession();
+    if(!current)showError('O link expirou ou já foi utilizado. Solicite um novo e-mail de recuperação.');
+   }
+  },1500);
+ }
+})();
+form.addEventListener('submit',async(event)=>{
+ event.preventDefault();
+ if(!recoveryReady){showError('Valide o link de recuperação antes de cadastrar a senha.');return}
+ const senha=document.getElementById('senha').value;
+ const confirmar=document.getElementById('confirmar').value;
+ if(senha.length<8){msg.textContent='A senha precisa ter pelo menos 8 caracteres.';return}
+ if(senha!==confirmar){msg.textContent='As senhas não são iguais. Confira e tente novamente.';return}
+ const button=form.querySelector('button');
+ button.disabled=true;button.textContent='Salvando...';msg.textContent='Atualizando sua senha...';
+ const {error}=await db.auth.updateUser({password:senha});
+ if(error){msg.textContent='Não foi possível atualizar a senha: '+error.message;button.disabled=false;button.textContent='Salvar nova senha';return}
+ await db.auth.signOut();
+ form.classList.add('hidden');
+ msg.innerHTML='Senha atualizada com sucesso! <a href="/admin.html">Clique aqui para entrar no painel administrativo</a>.';
+});
+</script>
+</body>
+</html>
