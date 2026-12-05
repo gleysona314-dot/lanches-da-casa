@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel administrativo | Lanches da Casa</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#101010;--panel:#1d1d1d;--gold:#f2a900;--muted:#aaa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:15px Arial,sans-serif}
+header{padding:20px;background:#181818;border-bottom:2px solid var(--gold);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1,h2{color:var(--gold);margin:0 0 14px}main{max-width:1100px;margin:24px auto;padding:0 16px}
+.panel{background:var(--panel);border:1px solid #383838;border-radius:12px;padding:18px;margin-bottom:18px}
+input,select,button{font:inherit;padding:11px;border-radius:8px;border:1px solid #555}
+input,select{background:#111;color:white;width:100%;margin:5px 0 12px}
+button{background:var(--gold);border:0;color:#111;font-weight:bold;cursor:pointer}
+button.sec{background:#383838;color:#fff}button.danger{background:#8b2525;color:#fff}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.hidden{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.item{border:1px solid #444;padding:12px;border-radius:9px;margin:9px 0}
+small,.muted{color:var(--muted)}label{display:block}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid #444;vertical-align:top}
+.tablewrap{overflow:auto}.notice{padding:12px;background:#292929;border-radius:8px;margin:10px 0}
+@media(max-width:600px){header{align-items:flex-start}th,td{padding:7px;font-size:13px}}
+</style>
+</head>
+<body>
+<header><div><h1>🍟 Lanches da Casa</h1><div class="muted">Painel administrativo</div></div><button id="sair" class="sec hidden">Sair</button></header>
+<main>
+<section id="login" class="panel">
+<h2>Entrar no painel</h2>
+<p class="muted">Acesse com o e-mail e a senha da sua conta cadastrada como administradora.</p>
+<label>E-mail</label><input id="email" type="email" autocomplete="username" placeholder="Seu e-mail">
+<label>Senha</label><input id="senha" type="password" autocomplete="current-password" placeholder="Sua senha">
+<button id="entrar">Entrar</button><p id="loginMsg" class="muted"></p>
+</section>
+<section id="app" class="hidden">
+<div class="notice">Acesso administrativo verificado. As alterações são salvas diretamente no banco de dados.</div>
+<nav>
+<button data-tab="produtos">Produtos</button><button data-tab="categorias" class="sec">Categorias</button><button data-tab="adicionais" class="sec">Adicionais</button><button data-tab="pedidos" class="sec">Pedidos</button>
+</nav>
+<section id="tab-produtos" class="panel">
+<h2>Produtos</h2>
+<form id="produtoForm" class="grid">
+<input type="hidden" id="produtoId">
+<div><label>Nome</label><input id="produtoNome" required></div>
+<div><label>Preço (R$)</label><input id="produtoPreco" type="number" min="0" step="0.01" required></div>
+<div><label>Categoria</label><select id="produtoCategoria"><option value="">Sem categoria</option></select></div>
+<div><label>URL da imagem</label><input id="produtoImagem" type="url" placeholder="https://..."></div>
+<div style="grid-column:1/-1"><label>Descrição</label><input id="produtoDescricao"></div>
+<div><label><input id="produtoAtivo" type="checkbox" checked style="width:auto"> Produto ativo</label></div>
+<div><button type="submit">Salvar produto</button> <button type="button" id="limparProduto" class="sec">Limpar</button></div>
+</form>
+<div id="produtosLista"></div>
+</section>
+<section id="tab-categorias" class="panel hidden"><h2>Categorias</h2><form id="categoriaForm" class="grid"><div><label>Nome da categoria</label><input id="categoriaNome" required></div><div><label><input id="categoriaAtiva" type="checkbox" checked style="width:auto"> Ativa</label><button>Adicionar categoria</button></div></form><div id="categoriasLista"></div></section>
+<section id="tab-adicionais" class="panel hidden"><h2>Adicionais</h2><form id="adicionalForm" class="grid"><div><label>Nome</label><input id="adicionalNome" required></div><div><label>Preço (R$)</label><input id="adicionalPreco" type="number" min="0" step="0.01" required></div><div><label>Limite por pedido</label><input id="adicionalLimite" type="number" min="1" value="3" required></div><div><label><input id="adicionalAtivo" type="checkbox" checked style="width:auto"> Ativo</label><button>Adicionar adicional</button></div></form><div id="adicionaisLista"></div></section>
+<section id="tab-pedidos" class="panel hidden"><h2>Pedidos</h2><p class="muted">Pedidos recebidos e salvos no banco.</p><button id="atualizarPedidos" class="sec">Atualizar lista</button><div id="pedidosLista" class="tablewrap"></div></section>
+<p id="appMsg" class="muted"></p>
+</section>
+</main>
+<script>
+const SUPABASE_URL='https://fwipnejawxpzwyhllvcj.supabase.co';
+const SUPABASE_KEY='sb_publishable_LvLQ0YP8cCe7ClLOeGVU0Q_aa2dxSM8';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let categoriasCache=[];
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+function msg(t){$('appMsg').textContent=t||''}
+async function verificar(){
+ const {data:{session}}=await db.auth.getSession();
+ if(!session){$('login').classList.remove('hidden');$('app').classList.add('hidden');$('sair').classList.add('hidden');return}
+ const {data,error}=await db.from('administradores').select('user_id').eq('user_id',session.user.id).maybeSingle();
+ if(error||!data){await db.auth.signOut();$('loginMsg').textContent='Esta conta não possui acesso administrativo.';return}
+ $('login').classList.add('hidden');$('app').classList.remove('hidden');$('sair').classList.remove('hidden');
+ await carregarTudo();
+}
+$('entrar').onclick=async()=>{
+ $('loginMsg').textContent='Verificando acesso...';
+ const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('senha').value});
+ if(error){$('loginMsg').textContent='Não foi possível entrar. Confira e-mail e senha.';return}
+ await verificar();
+};
+$('sair').onclick=async()=>{await db.auth.signOut();location.reload()};
+db.auth.onAuthStateChange(()=>{});
+async function carregarTudo(){msg('Carregando dados...');await carregarCategorias();await carregarProdutos();await carregarAdicionais();await carregarPedidos();msg('Painel atualizado.')}
+function tabs(tab){document.querySelectorAll('[id^="tab-"]').forEach(x=>x.classList.add('hidden'));$('tab-'+tab).classList.remove('hidden');document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('sec',b.dataset.tab!==tab))}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tabs(b.dataset.tab));
+async function carregarCategorias(){
+ const {data,error}=await db.from('categorias').select('*').order('nome');
+ if(error){msg('Erro ao carregar categorias: '+error.message);return}
+ categoriasCache=data||[];
+ $('produtoCategoria').innerHTML='<option value="">Sem categoria</option>'+categoriasCache.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.nome)+'</option>').join('');
+ $('categoriasLista').innerHTML=categoriasCache.map(c=>'<div class="item"><b>'+esc(c.nome)+'</b> — '+(c.ativo?'Ativa':'Inativa')+' <button class="sec" onclick="alternarCategoria(\''+esc(c.id)+'\','+(!c.ativo)+')">Alterar status</button></div>').join('')||'<p class="muted">Nenhuma categoria cadastrada.</p>';
+}
+$('categoriaForm').onsubmit=async e=>{e.preventDefault();const {error}=await db.from('categorias').insert({nome:$('categoriaNome').value.trim(),ativo:$('categoriaAtiva').checked});if(error){msg('Erro: '+error.message);return}$('categoriaNome').value='';await carregarCategorias();msg('Categoria cadastrada.')};
+window.alternarCategoria=async(id,ativo)=>{const {error}=await db.from('categorias').update({ativo}).eq('id',id);if(error){msg(error.message);return}await carregarCategorias()};
+async function carregarProdutos(){
+ const {data,error}=await db.from('produtos').select('*').order('nome');
+ if(error){msg('Erro ao carregar produtos: '+error.message);return}
+ $('produtosLista').innerHTML=(data||[]).map(p=>'<div class="item"><b>'+esc(p.nome)+'</b> — '+brl(p['preço'])+' · '+(p.ativo?'Ativo':'Inativo')+'<p class="muted">'+esc(p['descrição']||'')+'</p><button class="sec" onclick="editarProduto(\''+esc(p.id)+'\')">Editar</button> <button class="sec" onclick="alternarProduto(\''+esc(p.id)+'\','+(!p.ativo)+')">Alterar status</button></div>').join('')||'<p class="muted">Nenhum produto cadastrado.</p>';
+ window.produtosCache=data||[];
+}
+window.editarProduto=id=>{const p=window.produtosCache.find(x=>String(x.id)===String(id));if(!p)return;$('produtoId').value=p.id;$('produtoNome').value=p.nome||'';$('produtoPreco').value=p['preço']||0;$('produtoDescricao').value=p['descrição']||'';$('produtoImagem').value=p.url_da_imagem||'';$('produtoCategoria').value=p.categoria_id||'';$('produtoAtivo').checked=!!p.ativo;window.scrollTo({top:0,behavior:'smooth'})};
+window.alternarProduto=async(id,ativo)=>{const {error}=await db.from('produtos').update({ativo}).eq('id',id);if(error){msg(error.message);return}await carregarProdutos()};
+$('limparProduto').onclick=()=>{$('produtoForm').reset();$('produtoId').value='';$('produtoAtivo').checked=true};
+$('produtoForm').onsubmit=async e=>{e.preventDefault();const row={nome:$('produtoNome').value.trim(),'preço':Number($('produtoPreco').value),'descrição':$('produtoDescricao').value.trim(),url_da_imagem:$('produtoImagem').value.trim()||null,categoria_id:$('produtoCategoria').value||null,ativo:$('produtoAtivo').checked};let q=$('produtoId').value?db.from('produtos').update(row).eq('id',$('produtoId').value):db.from('produtos').insert(row);const {error}=await q;if(error){msg('Erro ao salvar produto: '+error.message);return}$('limparProduto').click();await carregarProdutos();msg('Produto salvo com sucesso.')};
+async function carregarAdicionais(){
+ const {data,error}=await db.from('adicionais').select('*').order('nome');
+ if(error){msg('Erro ao carregar adicionais: '+error.message);return}
+ $('adicionaisLista').innerHTML=(data||[]).map(a=>'<div class="item"><b>'+esc(a.nome)+'</b> — '+brl(a['preço'])+' · limite '+esc(a.limite)+' · '+(a.ativo?'Ativo':'Inativo')+' <button class="sec" onclick="alternarAdicional(\''+esc(a.id)+'\','+(!a.ativo)+')">Alterar status</button></div>').join('')||'<p class="muted">Nenhum adicional cadastrado.</p>';
+}
+$('adicionalForm').onsubmit=async e=>{e.preventDefault();const {error}=await db.from('adicionais').insert({nome:$('adicionalNome').value.trim(),'preço':Number($('adicionalPreco').value),limite:Number($('adicionalLimite').value),ativo:$('adicionalAtivo').checked});if(error){msg('Erro: '+error.message);return}$('adicionalForm').reset();$('adicionalLimite').value=3;$('adicionalAtivo').checked=true;await carregarAdicionais();msg('Adicional cadastrado.')};
+window.alternarAdicional=async(id,ativo)=>{const {error}=await db.from('adicionais').update({ativo}).eq('id',id);if(error){msg(error.message);return}await carregarAdicionais()};
+async function carregarPedidos(){
+ const {data,error}=await db.from('pedidos').select('*').order('criado_em',{ascending:false}).limit(100);
+ if(error){$('pedidosLista').textContent='Erro ao carregar pedidos: '+error.message;return}
+ $('pedidosLista').innerHTML='<table><thead><tr><th>Pedido</th><th>Cliente</th><th>Total</th><th>Status</th></tr></thead><tbody>'+(data||[]).map(p=>'<tr><td>#'+esc(p.id)+'<br><small>'+esc(p.criado_em||'')+'</small></td><td>'+esc(p.nome_cliente||'')+'<br>'+esc(p.telefone||'')+'<br>'+esc(p.endereco||'')+'</td><td>'+brl(p.total)+'</td><td><select onchange="mudarStatus(\''+esc(p.id)+'\',this.value)">'+['recebido','em_preparo','saiu_para_entrega','concluido','cancelado'].map(s=>'<option value="'+s+'" '+(p.status===s?'selected':'')+'>'+s.replaceAll('_',' ')+'</option>').join('')+'</select></td></tr>').join('')+'</tbody></table>';
+ if(!data?.length)$('pedidosLista').innerHTML='<p class="muted">Ainda não há pedidos salvos no banco.</p>';
+}
+window.mudarStatus=async(id,status)=>{const {error}=await db.from('pedidos').update({status}).eq('id',id);msg(error?'Erro ao atualizar status: '+error.message:'Status do pedido atualizado.')};
+$('atualizarPedidos').onclick=carregarPedidos;
+verificar();
+</script>
+</body>
+</html>
