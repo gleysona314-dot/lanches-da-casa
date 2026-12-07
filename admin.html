@@ -32,7 +32,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;bor
 <p class="muted">Acesse com o e-mail e a senha da sua conta cadastrada como administradora.</p>
 <label>E-mail</label><input id="email" type="email" autocomplete="username" placeholder="Seu e-mail">
 <label>Senha</label><input id="senha" type="password" autocomplete="current-password" placeholder="Sua senha">
-<button id="entrar">Entrar</button><p id="loginMsg" class="muted"></p>
+<button id="entrar">Entrar</button> <button id="esqueciSenha" class="sec" type="button">Esqueci minha senha</button><p id="loginMsg" class="muted"></p>
 </section>
 <section id="app" class="hidden">
 <div class="notice">Acesso administrativo verificado. As alterações são salvas diretamente no banco de dados.</div>
@@ -81,6 +81,13 @@ $('entrar').onclick=async()=>{
  const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('senha').value});
  if(error){$('loginMsg').textContent='Não foi possível entrar. Confira e-mail e senha.';return}
  await verificar();
+};
+$('esqueciSenha').onclick=async()=>{
+ const email=$('email').value.trim();
+ if(!email){$('loginMsg').textContent='Digite seu e-mail no campo acima primeiro.';return}
+ $('loginMsg').textContent='Enviando instruções de recuperação...';
+ const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+'/redefinir-senha.html'});
+ $('loginMsg').textContent=error?'Não foi possível enviar: '+error.message:'Se o e-mail estiver cadastrado, você receberá as instruções para criar uma nova senha.';
 };
 $('sair').onclick=async()=>{await db.auth.signOut();location.reload()};
 db.auth.onAuthStateChange(()=>{});
