@@ -339,7 +339,7 @@ async function atualizarAcompanhamento(silencioso=false){
   const labels={aguardando_pagamento:'Aguardando pagamento',recebido:'Pedido recebido',em_preparo:'Em preparação',saiu_para_entrega:'Saiu para entrega',pronto_para_retirada:'PRONTO PARA A RETIRADA',concluido:retirada?'Retirada concluída':'Pedido concluído',cancelado:'Pedido cancelado'};
   let html='<div class="notice"><strong>Pedido #'+esc(data.id)+'</strong><br>Status: <strong>'+esc(labels[statusAtual]||data.status)+'</strong><br>Total: '+money(data.total)+'<br><small>Atualização automática a cada 8 segundos.</small></div>';
   if(statusAtual==='cancelado')html+='<p class="muted">Este pedido foi cancelado. Entre em contato com a loja caso tenha dúvidas.</p>';
-  else if(statusAtual==='aguardando_pagamento')html+='<div class="notice">Estamos aguardando a confirmação do pagamento pela InfinitePay. Assim que for confirmado, seu pedido seguirá para preparação automaticamente.</div>';
+  else if(statusAtual==='aguardando_pagamento')html+='<div class="notice">Estamos aguardando a confirmação do pagamento pela InfinitePay. Assim que for confirmado, seu pedido seguirá para preparação automaticamente.<br><br><button type="button" class="secondary" id="cancelarPedidoBtn" onclick="cancelarPedidoCliente()">Cancelar pagamento e pedido</button></div>';
   else html+='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:14px 0">'+etapas.map((e,i)=>'<div style="padding:10px 5px;text-align:center;border-radius:8px;background:'+(i<=atual?'#b87900':'#333')+';font-size:13px">'+(i<=atual?'✓ ':'')+esc(e[1])+'</div>').join('')+'</div>';
   if(statusAtual==='recebido'){
    const prazo=prazoCancelamento(data.id),restante=prazo-Date.now();
@@ -355,17 +355,21 @@ async function atualizarAcompanhamento(silencioso=false){
 }
 window.cancelarPedidoCliente=async function(){
  if(!pedidoAcompanhado)return;
- const prazo=prazoCancelamento(pedidoAcompanhado.id);
- if(!prazo||Date.now()>prazo){alert('O prazo de 1 minuto para cancelar este pedido terminou.');await atualizarAcompanhamento();return}
- if(!confirm('Tem certeza de que deseja cancelar este pedido?'))return;
+ const onlinePendente=statusAcompanhado==='aguardando_pagamento';
+ if(!onlinePendente){
+  const prazo=prazoCancelamento(pedidoAcompanhado.id);
+  if(!prazo||Date.now()>prazo){alert('O prazo de 1 minuto para cancelar este pedido terminou.');await atualizarAcompanhamento();return}
+ }
+ if(!confirm(onlinePendente?'Deseja cancelar este pagamento e o pedido? Se já tiver pago, a loja precisará verificar a transação.':'Tem certeza de que deseja cancelar este pedido?'))return;
  const btn=document.getElementById('cancelarPedidoBtn');
  if(btn){btn.disabled=true;btn.textContent='Cancelando...'}
  const janela=window.open('about:blank','_blank');
  try{
-  const {data,error}=await db.rpc('cancelar_pedido',{p_pedido_id:Number(pedidoAcompanhado.id),p_telefone:pedidoAcompanhado.telefone});
+  const {data,error}=await db.rpc(onlinePendente?'cancelar_pedido_online':'cancelar_pedido',{p_pedido_id:Number(pedidoAcompanhado.id),p_telefone:pedidoAcompanhado.telefone});
   if(error)throw error;
   if(!data||data.ok!==true)throw new Error(data?.message||'Não foi possível cancelar o pedido.');
   localStorage.removeItem('ldc_pedido_'+pedidoAcompanhado.id);
+  localStorage.removeItem('ldc_pagamento_pendente');
   const msg='*CANCELAMENTO DE PEDIDO - LANCHES DA CASA*\nO cliente cancelou o pedido #'+pedidoAcompanhado.id+'.\nTelefone: '+pedidoAcompanhado.telefone;
   if(janela)janela.location.href='https://wa.me/'+WHATSAPP_LOJA+'?text='+encodeURIComponent(msg);
   await atualizarAcompanhamento();
