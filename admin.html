@@ -6,26 +6,52 @@
 <title>Painel administrativo | Lanches da Casa</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{color-scheme:dark;--bg:#101010;--panel:#1d1d1d;--gold:#f2a900;--muted:#aaa}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:15px Arial,sans-serif}
-header{padding:20px;background:#181818;border-bottom:2px solid var(--gold);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-h1,h2{color:var(--gold);margin:0 0 14px}main{max-width:1100px;margin:24px auto;padding:0 16px}
-.panel{background:var(--panel);border:1px solid #383838;border-radius:12px;padding:18px;margin-bottom:18px}
-input,select,button{font:inherit;padding:11px;border-radius:8px;border:1px solid #555}
-input,select{background:#111;color:white;width:100%;margin:5px 0 12px}
-button{background:var(--gold);border:0;color:#111;font-weight:bold;cursor:pointer}
-button.sec{background:#383838;color:#fff}button.danger{background:#8b2525;color:#fff}
-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.hidden{display:none!important}
+
+/* Identidade premium Lanches da Casa — painel administrativo */
+:root{color-scheme:dark;--bg:#090807;--panel:#171512;--gold:#e8ad35;--gold-light:#ffe3a0;--muted:#b9b0a1;--line:#57452a}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;background-color:var(--bg);background-image:linear-gradient(135deg,#080706ed,#080706f2),url('fundo-premium.svg');background-position:center;background-size:cover;background-attachment:fixed;color:#f8f5ee;font:15px Arial,sans-serif}
+.admin-header{position:sticky;top:0;z-index:20;padding:12px max(20px,calc((100% - 1100px)/2));background:linear-gradient(105deg,#050505f5,#171108f5,#050505f5);border-bottom:1px solid #bd8629;box-shadow:0 8px 28px #0009;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.admin-brand{display:flex;align-items:center;gap:14px}
+.admin-brand img{width:86px;height:72px;object-fit:contain;filter:drop-shadow(0 3px 9px #d99a2455)}
+h1,h2{color:var(--gold-light);margin:0 0 14px}
+h1{font-size:24px;letter-spacing:.3px;margin:0 0 4px}
+h2{font-size:22px}
+main{max-width:1100px;margin:28px auto;padding:0 16px}
+.panel{background:linear-gradient(145deg,#1d1a15f5,#11100ef7);border:1px solid #65502d;border-radius:15px;padding:22px;margin-bottom:20px;box-shadow:0 16px 42px #0008}
+#login{max-width:510px;margin:55px auto}
+#login h2{font-size:25px}
+input,select,button{font:inherit;padding:11px 13px;border-radius:8px;border:1px solid #5b503d;transition:border-color .18s,box-shadow .18s,transform .18s,filter .18s}
+input,select{background:#0c0b09;color:#fff;width:100%;margin:5px 0 12px}
+input:focus,select:focus{outline:none;border-color:#e8ad35;box-shadow:0 0 0 3px #e8ad3528}
+input[type=checkbox]{accent-color:#e8ad35}
+button{background:linear-gradient(125deg,#ffe7a2,#e9ae3b 55%,#a96b0d);border:1px solid #ffe3a0;color:#1a1308;font-weight:800;cursor:pointer;box-shadow:0 5px 15px #d99a2425,inset 0 1px #fff9}
+button:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 8px 20px #d99a2440}
+button:active{transform:translateY(0)}
+button.sec{background:linear-gradient(145deg,#302b22,#191714);color:#f2e8d6;border:1px solid #685637;box-shadow:none}
+button.danger{background:linear-gradient(135deg,#a63b2f,#671d18);color:#fff;border:1px solid #d16a55;box-shadow:none}
+nav{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:18px;padding:9px;background:#0d0c0a;border:1px solid #453720;border-radius:12px}
+nav button{min-width:112px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-.item{border:1px solid #444;padding:12px;border-radius:9px;margin:9px 0}
-small,.muted{color:var(--muted)}label{display:block}
-table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid #444;vertical-align:top}
-.tablewrap{overflow:auto}.notice{padding:12px;background:#292929;border-radius:8px;margin:10px 0}
-@media(max-width:600px){header{align-items:flex-start}th,td{padding:7px;font-size:13px}}
+.item{background:linear-gradient(120deg,#242019,#151412);border:1px solid #51432c;padding:14px;border-radius:11px;margin:10px 0;box-shadow:0 8px 20px #0004}
+.item b{color:#ffe0a0}
+small,.muted{color:var(--muted)}
+label{display:block;color:#e8dfd0;font-weight:600}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:11px;border-bottom:1px solid #493c28;vertical-align:top}
+th{color:#ffdf9a;background:#211b11;font-size:13px;letter-spacing:.4px}
+.tablewrap{overflow:auto;border:1px solid #51432c;border-radius:10px}
+.notice{padding:13px 15px;background:linear-gradient(110deg,#2a2112,#17130d);border:1px solid #80602b;border-radius:9px;margin:10px 0;color:#f4e4c5}
+.hidden{display:none!important}
+#appMsg,#loginMsg{color:#e9c77e}
+@media(max-width:600px){.admin-header{position:relative;padding:10px 14px}.admin-brand img{width:66px;height:58px}.admin-brand{gap:9px}h1{font-size:19px}main{margin:18px auto;padding:0 11px}.panel{padding:16px;border-radius:12px}nav{gap:7px}nav button{flex:1;min-width:calc(50% - 7px)}th,td{padding:8px;font-size:12px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+
 </style>
 </head>
 <body>
-<header><div><h1>🍟 Lanches da Casa</h1><div class="muted">Painel administrativo</div></div><button id="sair" class="sec hidden">Sair</button></header>
+<header class="admin-header"><div class="admin-brand"><img src="logo.svg" alt="Lanches da Casa"><div><h1>Lanches da Casa</h1><div class="muted">Painel administrativo</div></div></div><button id="sair" class="sec hidden">Sair</button></header>
 <main>
 <section id="login" class="panel">
 <h2>Entrar no painel</h2>
