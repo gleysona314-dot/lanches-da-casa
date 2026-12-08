@@ -61,10 +61,53 @@ label{font-size:13px;font-weight:600;color:#ddd}
 .brand-logo{display:block;width:min(100%,390px);height:auto;max-height:270px;object-fit:contain;margin:0 auto 6px;filter:drop-shadow(0 8px 18px #0009)}
 header p{font-size:15px;letter-spacing:.35px}
 @media(max-width:600px){.brand-logo{width:min(88vw,330px);max-height:230px}}
+
+/* Experiência premium: destaque, hierarquia e botões */
+:root{--gold:#e8ad35;--gold-light:#ffe3a0;--gold-deep:#98620d}
+body{background:radial-gradient(ellipse at 50% -12%,#4b320d 0,transparent 40%),radial-gradient(ellipse at 100% 45%,#17120a 0,transparent 38%),#080808;color:#f8f5ee}
+header{min-height:420px;padding:30px 20px 54px;background:linear-gradient(115deg,#090909 0%,#17120a 52%,#090909 100%);border-bottom:1px solid #b17a20;isolation:isolate}
+.header-inner{position:relative;z-index:2;max-width:1120px;margin:0 auto;display:grid;grid-template-columns:minmax(260px,.95fr) 1.05fr;align-items:center;gap:34px}
+.brand-logo{width:min(100%,440px);max-height:330px;margin:0 auto;filter:drop-shadow(0 18px 28px #000b)}
+.hero-copy{text-align:left;padding:20px 0}
+.hero-kicker,.section-kicker{display:inline-block;color:var(--gold-light);font-size:11px;font-weight:800;letter-spacing:3px}
+.hero-copy h2{margin:16px 0 10px;color:#fff;font-size:clamp(30px,4.4vw,54px);line-height:1.06;letter-spacing:-1.8px}
+.hero-copy h2 em{font-style:normal;color:var(--gold-light)}
+.hero-copy p{color:#c8c0b2;font-size:16px;margin:0 0 25px}
+.hero-glow{position:absolute;z-index:1;width:420px;height:420px;border-radius:50%;right:8%;top:-180px;background:#d99a2412;filter:blur(45px);pointer-events:none}
+.hero-cta{display:inline-flex;align-items:center;gap:24px;padding:15px 22px;border:1px solid #f6d58a;border-radius:5px;background:linear-gradient(120deg,#ffe5a1,#d99a28 55%,#a96b0b);color:#1b1408;text-decoration:none;font-size:12px;font-weight:900;letter-spacing:1.4px;box-shadow:0 8px 24px #d99a2430,inset 0 1px #fff9;transition:transform .2s,box-shadow .2s,filter .2s}
+.hero-cta:hover{transform:translateY(-3px);filter:brightness(1.08);box-shadow:0 13px 30px #d99a2450}
+main{margin:38px auto;gap:25px}
+section,.cart,#trackBox{background:linear-gradient(145deg,#1c1a16,#111);border:1px solid #51432b;box-shadow:0 18px 48px #0008}
+main>section,.cart{padding:26px}
+.section-heading{padding:4px 0 16px;border-bottom:1px solid #4a3b22;margin-bottom:14px}
+.section-heading h2{font-size:29px;margin:7px 0 2px;color:#fff}
+.section-heading p{margin:0;color:#bdb4a4;font-size:14px}
+h2{color:#f4cf82}
+.product{position:relative;overflow:hidden;background:linear-gradient(115deg,#24211b,#151515 72%);border:1px solid #40382a;border-radius:13px;padding:17px 16px;transition:transform .22s,border-color .22s,box-shadow .22s}
+.product:before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;background:linear-gradient(#ffe3a0,#b47a1b);opacity:.8}
+.product:hover{transform:translateY(-3px);border-color:#b98732;box-shadow:0 12px 28px #0008,0 0 0 1px #dba63b18}
+.price{color:#ffdc91;font-size:18px;font-weight:800}
+button{position:relative;border:1px solid #f6d58a;border-radius:7px;padding:12px 17px;background:linear-gradient(120deg,#ffe7ac 0%,#e9b448 48%,#b97812 100%);color:#1b1408;font-weight:900;letter-spacing:.2px;box-shadow:0 5px 15px #d99a2426,inset 0 1px #fff9;transition:transform .18s,filter .18s,box-shadow .18s}
+button:hover{transform:translateY(-2px);filter:brightness(1.09);box-shadow:0 9px 22px #d99a2440,inset 0 1px #fff}
+button:active{transform:translateY(0)}
+button.secondary,.filters button{background:linear-gradient(145deg,#292722,#191919);color:#eee;border:1px solid #514936;box-shadow:none}
+button.secondary:hover,.filters button:hover{border-color:#c4933a;color:#ffe2a0}
+.filters button.active{background:linear-gradient(120deg,#ffe7ac,#d99a28);color:#1b1408;border-color:#f6d58a}
+input,select,textarea{background:#0b0b0a;border:1px solid #4c4436;border-radius:7px;color:#f8f5ee}
+input::placeholder,textarea::placeholder{color:#777064}
+input:focus,select:focus,textarea:focus{border-color:#e8b84f;box-shadow:0 0 0 3px #e8ad3524}
+.cart{border-color:#80602b;background:linear-gradient(155deg,#211c12,#121212 60%);box-shadow:0 18px 45px #0009,0 0 28px #d99a240b}
+.cart h2{color:#ffe0a0}
+.total{color:#ffdf9a}
+.full{min-height:49px;font-size:14px;letter-spacing:.3px}
+.notice{background:#241d10;border:1px solid #8a672b}
+#trackBox{border-color:#594729}
+@media(max-width:760px){header{min-height:0;padding:24px 18px 36px}.header-inner{grid-template-columns:1fr;gap:8px}.brand-logo{width:min(82vw,340px);max-height:240px}.hero-copy{text-align:center;padding:0 4px 10px}.hero-copy h2{font-size:34px}.hero-copy p{font-size:14px}.hero-cta{padding:14px 18px}.section-heading h2{font-size:25px}main{margin:20px auto}main>section,.cart{padding:18px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header><img class="brand-logo" src="logo.svg" alt="Lanches da Casa"><p>Seu lanche favorito, feito com carinho!</p></header>
+<header><div class="header-inner"><img class="brand-logo" src="logo.svg" alt="Lanches da Casa"><div class="hero-copy"><span class="hero-kicker">SABOR QUE VIRA MOMENTO</span><h2>Seu próximo lanche favorito<br><em>está aqui.</em></h2><p>Preparado com carinho, servido com qualidade.</p><a class="hero-cta" href="#cardapio">EXPLORAR CARDÁPIO <span aria-hidden="true">↘</span></a></div></div><div class="hero-glow" aria-hidden="true"></div></header>
 <section id="trackBox" style="max-width:1100px;margin:20px auto 0;padding:18px;background:#1c1c1c;border:1px solid #333;border-radius:14px">
 <h2>Acompanhar meu pedido</h2>
 <p class="muted">Informe o número do pedido e o telefone usado na compra para consultar o andamento.</p>
@@ -77,8 +120,8 @@ header p{font-size:15px;letter-spacing:.35px}
 </section>
 <style>@media(max-width:650px){#trackBox>div{grid-template-columns:1fr!important}}</style>
 <main>
-<section>
-<h2>Nosso cardápio</h2>
+<section id="cardapio">
+<div class="section-heading"><span class="section-kicker">FEITO PARA VOCÊ</span><h2>Nosso cardápio</h2><p>Escolha seus favoritos e monte seu pedido.</p></div>
 <p id="catalogMsg" class="muted">Carregando cardápio...</p>
 <div id="filters" class="filters"></div>
 <div id="products"></div>
