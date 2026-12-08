@@ -168,15 +168,33 @@ async function enviar(){
   const {data:pedidoId,error:pedidoErro}=await db.rpc('criar_pedido',{p_pedido:{cliente_nome:nome,telefone,tipo_entrega:tipo,endereco:endereco||null,complemento:complemento||null,referencia:referencia||null,pagamento,troco:trocoValor||null,observacoes:obs||null},p_itens:itens});
   if(pedidoErro)throw new Error('Não foi possível registrar o pedido: '+pedidoErro.message);
   const pedidoCriado={id:pedidoId};
-  let mensagem='*NOVO PEDIDO - LANCHES DA CASA*%0A*Pedido #'+pedidoCriado.id+'*%0A%0A*Seu pedido foi registrado com sucesso!*%0A%0A*UTILIZE O NUMERO DO PEDIDO ACIMA E ACOMPANHE SEU PEDIDO* na opcao Acompanhar meu pedido em nosso site, informando tambem o telefone utilizado na compra.%0A%0A';
-  mensagem+='*Cliente:* '+encodeURIComponent(nome)+'%0A*Telefone:* '+encodeURIComponent(telefone)+'%0A';
-  mensagem+='*Tipo:* '+(tipo==='entrega'?'Entrega':'Retirada no local')+'%0A';
-  if(tipo==='entrega'){mensagem+='*Endereço:* '+encodeURIComponent(endereco)+'%0A';if(complemento)mensagem+='*Complemento:* '+encodeURIComponent(complemento)+'%0A';if(referencia)mensagem+='*Referência:* '+encodeURIComponent(referencia)+'%0A'}
-  mensagem+='%0A*ITENS DO PEDIDO*%0A';
-  cart.forEach((x,i)=>{mensagem+=(i+1)+'. '+encodeURIComponent(x.name)+' - '+encodeURIComponent(money(x.price))+'%0A';if(x.details)mensagem+='   '+encodeURIComponent(x.details)+'%0A'});
-  mensagem+='%0A*Subtotal:* '+encodeURIComponent(money(subtotal))+'%0A*Taxa de entrega:* '+encodeURIComponent(money(taxa))+'%0A*TOTAL:* '+encodeURIComponent(money(total))+'%0A*Pagamento:* '+encodeURIComponent(pagamento)+'%0A';
-  if(pagamento==='Dinheiro'&&trocoValor)mensagem+='*Troco para:* '+encodeURIComponent(trocoValor)+'%0A';if(obs)mensagem+='*Observações:* '+encodeURIComponent(obs)+'%0A';
-  const linkWhatsApp='https://wa.me/'+WHATSAPP_LOJA+'?text='+mensagem;
+  const linhasMensagem = [
+   '*NOVO PEDIDO - LANCHES DA CASA*',
+   '*Pedido #'+pedidoCriado.id+'*',
+   '',
+   '*Seu pedido foi registrado com sucesso!*',
+   '',
+   '*UTILIZE O NUMERO DO PEDIDO ACIMA E ACOMPANHE SEU PEDIDO* na opcao Acompanhar meu pedido em nosso site, informando tambem o telefone utilizado na compra.',
+   '',
+   '*Cliente:* '+nome,
+   '*Telefone:* '+telefone,
+   '*Tipo:* '+(tipo==='entrega'?'Entrega':'Retirada no local')
+  ];
+  if(tipo==='entrega'){
+   linhasMensagem.push('*Endereço:* '+endereco);
+   if(complemento)linhasMensagem.push('*Complemento:* '+complemento);
+   if(referencia)linhasMensagem.push('*Referência:* '+referencia);
+  }
+  linhasMensagem.push('', '*ITENS DO PEDIDO*');
+  cart.forEach((x,i)=>{
+   linhasMensagem.push((i+1)+'. '+x.name+' - '+money(x.price));
+   if(x.details)linhasMensagem.push('   '+x.details);
+  });
+  linhasMensagem.push('', '*Subtotal:* '+money(subtotal), '*Taxa de entrega:* '+money(taxa), '*TOTAL:* '+money(total), '*Pagamento:* '+pagamento);
+  if(pagamento==='Dinheiro'&&trocoValor)linhasMensagem.push('*Troco para:* '+trocoValor);
+  if(obs)linhasMensagem.push('*Observações:* '+obs);
+  const mensagem=linhasMensagem.join('\\n');
+  const linkWhatsApp='https://wa.me/'+WHATSAPP_LOJA+'?text='+encodeURIComponent(mensagem);
   if(whatsappWindow)whatsappWindow.location.href=linkWhatsApp;
   const confirmacao=document.getElementById('confirmacaoPedido');
   confirmacao.innerHTML='<div class="notice" style="margin-top:14px;border:1px solid var(--gold)"><h3 style="color:var(--gold);margin:0 0 8px">Pedido confirmado!</h3><p>Seu número do pedido é:</p><p style="font-size:28px;font-weight:bold;margin:8px 0">#'+esc(pedidoCriado.id)+'</p><p>Guarde esse número para acompanhar seu pedido. O telefone informado na compra também será usado na consulta.</p><button type="button" onclick="document.getElementById(\'trackId\').value=\''+esc(pedidoCriado.id)+'\';document.getElementById(\'trackPhone\').value=\''+esc(telefone)+'\';document.getElementById(\'trackBox\').scrollIntoView({behavior:\'smooth\'});">Acompanhar meu pedido</button><p class="muted">O WhatsApp da loja foi aberto para você enviar os detalhes e combinar ou confirmar o pagamento.</p></div>';
