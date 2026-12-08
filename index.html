@@ -56,8 +56,9 @@ small,.muted{color:var(--muted)}label{display:block;margin:12px 0 5px}input,sele
 <label>Forma de pagamento</label><select id="pagamento" onchange="troco()"><option>PIX</option><option>Dinheiro</option><option>Cartão de crédito</option><option>Cartão de débito</option></select>
 <div id="campoTroco" style="display:none"><label>Precisa de troco para quanto?</label><input id="troco" placeholder="Ex.: R$ 50,00"></div>
 <label>Observações</label><textarea id="obs" rows="2" placeholder="Alguma observação?"></textarea>
-<button class="full" id="finalizar" onclick="enviar()">Finalizar pedido pelo WhatsApp</button>
-<p class="muted">O pedido será registrado e enviado para o WhatsApp da loja. O pagamento será combinado diretamente com a loja.</p>
+<button class="full" id="finalizar" onclick="enviar()">Confirmar pedido e finalizar pagamento</button>
+<div id="confirmacaoPedido" aria-live="polite"></div>
+<p class="muted">Ao confirmar, seu pedido será registrado e o WhatsApp da loja será aberto para combinar ou confirmar o pagamento.</p>
 </aside>
 </main>
 <script>
@@ -161,6 +162,7 @@ async function enviar(){
  if(pagamento==='Dinheiro'&&!trocoValor&&!confirm('Não informou o valor para troco. Deseja continuar sem troco?'))return;
  const subtotal=cart.reduce((a,x)=>a+x.price,0),taxa=tipo==='entrega'?TAXA_ENTREGA:0,total=subtotal+taxa;
  const button=document.getElementById('finalizar');button.disabled=true;button.textContent='Registrando pedido...';
+ const whatsappWindow=window.open('about:blank','_blank');
  try{
   const itens=cart.map(x=>({produto_nome:x.name,quantidade:1,preco_unitario:x.price,adicionais:x.details||''}));
   const {data:pedidoId,error:pedidoErro}=await db.rpc('criar_pedido',{p_pedido:{cliente_nome:nome,telefone,tipo_entrega:tipo,endereco:endereco||null,complemento:complemento||null,referencia:referencia||null,pagamento,troco:trocoValor||null,observacoes:obs||null},p_itens:itens});
@@ -174,11 +176,16 @@ async function enviar(){
   cart.forEach((x,i)=>{mensagem+=(i+1)+'. '+encodeURIComponent(x.name)+' - '+encodeURIComponent(money(x.price))+'%0A';if(x.details)mensagem+='   '+encodeURIComponent(x.details)+'%0A'});
   mensagem+='%0A*Subtotal:* '+encodeURIComponent(money(subtotal))+'%0A*Taxa de entrega:* '+encodeURIComponent(money(taxa))+'%0A*TOTAL:* '+encodeURIComponent(money(total))+'%0A*Pagamento:* '+encodeURIComponent(pagamento)+'%0A';
   if(pagamento==='Dinheiro'&&trocoValor)mensagem+='*Troco para:* '+encodeURIComponent(trocoValor)+'%0A';if(obs)mensagem+='*Observações:* '+encodeURIComponent(obs)+'%0A';
-  window.open('https://wa.me/'+WHATSAPP_LOJA+'?text='+mensagem,'_blank');
-  alert('Pedido #'+pedidoCriado.id+' registrado! O WhatsApp será aberto para enviar os detalhes à loja.');
+  const linkWhatsApp='https://wa.me/'+WHATSAPP_LOJA+'?text='+mensagem;
+  if(whatsappWindow)whatsappWindow.location.href=linkWhatsApp;
+  const confirmacao=document.getElementById('confirmacaoPedido');
+  confirmacao.innerHTML='<div class="notice" style="margin-top:14px;border:1px solid var(--gold)"><h3 style="color:var(--gold);margin:0 0 8px">Pedido confirmado!</h3><p>Seu número do pedido é:</p><p style="font-size:28px;font-weight:bold;margin:8px 0">#'+esc(pedidoCriado.id)+'</p><p>Guarde esse número para acompanhar seu pedido. O telefone informado na compra também será usado na consulta.</p><button type="button" onclick="document.getElementById(\'trackId\').value=\''+esc(pedidoCriado.id)+'\';document.getElementById(\'trackPhone\').value=\''+esc(telefone)+'\';document.getElementById(\'trackBox\').scrollIntoView({behavior:\'smooth\'});">Acompanhar meu pedido</button><p class="muted">O WhatsApp da loja foi aberto para você enviar os detalhes e combinar ou confirmar o pagamento.</p></div>';
+  document.getElementById('trackId').value=pedidoCriado.id;
+  document.getElementById('trackPhone').value=telefone;
   cart=[];render();
- }catch(err){alert(err.message)}
- finally{button.disabled=false;button.textContent='Finalizar pedido pelo WhatsApp'}
+  confirmacao.scrollIntoView({behavior:'smooth',block:'center'});
+ }catch(err){if(whatsappWindow)whatsappWindow.close();alert(err.message)}
+ finally{button.disabled=false;button.textContent='Confirmar pedido e finalizar pagamento'}
 }
 loadCatalog();
 </script>
