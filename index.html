@@ -108,10 +108,72 @@ input:focus,select:focus,textarea:focus{border-color:#e8b84f;box-shadow:0 0 0 3p
 /* Fundo abstrato premium, sem imagens de comida */
 body{background-color:#080808;background-image:linear-gradient(rgba(5,5,5,.82),rgba(5,5,5,.88)),url('fundo-premium.svg');background-position:center center;background-size:cover;background-attachment:fixed;background-repeat:no-repeat}
 @media(max-width:760px){body{background-attachment:scroll;background-position:center top}}
+
+/* Página inicial inspirada na referência premium */
+body{background-color:#080706;background-image:linear-gradient(#050505b8,#050505d9),url('fundo-premium.svg');background-position:center;background-size:cover;background-attachment:fixed}
+.site-hero{min-height:720px;padding:0 0 24px;position:relative;overflow:hidden;background:linear-gradient(180deg,#050505 0%,#100d08 45%,#080706 100%);border:0;border-bottom:2px solid #bd8629;box-shadow:0 14px 45px #000b}
+.site-hero:before{content:"";position:absolute;inset:118px 0 0;background:radial-gradient(ellipse at 50% 42%,#bd812b25 0,transparent 48%),url('fundo-premium.svg') center/cover;opacity:.7;pointer-events:none}
+.top-nav{height:118px;max-width:1440px;margin:auto;padding:10px 5.5%;display:flex;align-items:center;justify-content:space-between;gap:26px;position:relative;z-index:5;border-bottom:1px solid #d49b3c}
+.nav-brand{display:flex;align-items:center;flex:0 0 150px}
+.nav-brand img{width:132px;height:98px;object-fit:contain;filter:drop-shadow(0 4px 9px #e9a52c55)}
+.nav-links{display:flex;align-items:center;justify-content:center;gap:clamp(8px,2.2vw,34px)}
+.nav-links a,.nav-order{color:#f6f0e5;text-decoration:none;font-size:15px;font-weight:650;display:inline-flex;align-items:center;gap:9px;white-space:nowrap;transition:color .2s,transform .2s}
+.nav-links a span{color:#f5bd4c;font-size:20px}
+.nav-links a:hover{color:#ffd779;transform:translateY(-2px)}
+.nav-links .nav-active{padding:12px 21px;border:1px solid #f6d27e;border-radius:999px;background:linear-gradient(130deg,#ffe6a0,#d9941b 60%,#a9650a);color:#171006;box-shadow:0 0 18px #e5a32c55}
+.nav-links .nav-active span{color:#171006}
+.nav-order{position:relative;padding:14px 24px;border:1px solid #ffe39b;border-radius:999px;background:linear-gradient(130deg,#ffe7a2,#e9a52a 58%,#a9650a);color:#171006;box-shadow:0 5px 22px #e9a52c45;font-size:16px}
+.nav-order span{font-size:20px}
+.nav-order b{position:absolute;right:-7px;top:-8px;min-width:25px;height:25px;padding:2px 6px;border-radius:50%;background:#c92020;color:#fff;text-align:center;font-size:12px;border:2px solid #f7d68b}
+.hero-scene{position:relative;z-index:2;min-height:560px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 18px 0}
+.hero-copy{padding:0;margin:0 auto;max-width:900px;text-align:center}
+.hero-kicker{letter-spacing:4px;font-size:10px;color:#f5cc78}
+.hero-main-logo{display:block;width:min(70vw,540px);height:330px;object-fit:contain;margin:-5px auto -16px;filter:drop-shadow(0 12px 24px #000) drop-shadow(0 0 18px #d9902355)}
+.hero-copy h2{font-size:clamp(29px,4vw,49px);line-height:1.15;margin:0 0 25px;color:#fff;text-shadow:0 4px 18px #000;letter-spacing:-1px}
+.hero-copy h2 em{color:#f5bd4c;font-family:Georgia,serif;font-style:italic}
+.hero-cta{display:inline-flex;align-items:center;justify-content:center;gap:18px;min-width:270px;padding:15px 28px;border-radius:999px;border:1px solid #ffe6a2;background:linear-gradient(120deg,#fff0b8,#e9a72b 55%,#a9690d);color:#211606;text-decoration:none;font-size:19px;font-weight:900;box-shadow:0 0 10px #ffd66a,0 0 32px #e6a32c55,inset 0 1px #fff;transition:transform .2s,filter .2s}
+.hero-cta:hover{transform:translateY(-4px);filter:brightness(1.1)}
+.hero-cta span{font-size:22px}.hero-cta b{font-size:28px;line-height:16px}
+.benefits{width:min(100%,950px);display:grid;grid-template-columns:repeat(4,1fr);margin:36px auto 0;border-top:1px solid #d5a13d66;padding-top:18px}
+.benefits>div{display:flex;align-items:center;justify-content:center;gap:12px;padding:0 12px;border-right:1px solid #c99534}
+.benefits>div:last-child{border:0}
+.benefits span{color:#f6b82f;font-size:34px;text-shadow:0 0 14px #e9a52c66}
+.benefits p{margin:0;color:#eee7da;text-align:left;font-size:13px;line-height:1.25}
+.hero-floor{position:absolute;bottom:0;left:0;right:0;height:24px;background:linear-gradient(90deg,#301906,#9c5b1a,#321a08);box-shadow:0 -8px 25px #d18a2544}
+#carrinho{scroll-margin-top:20px}
+#cardapio{scroll-margin-top:22px}
+@media(max-width:850px){.top-nav{padding:8px 16px;gap:10px}.nav-brand{flex-basis:92px}.nav-brand img{width:90px;height:78px}.nav-links{gap:10px}.nav-links a{font-size:12px}.nav-links .nav-active{padding:9px 12px}.nav-order{padding:11px 14px;font-size:13px}}
+@media(max-width:620px){.site-hero{min-height:0;padding-bottom:16px}.top-nav{height:auto;min-height:82px;flex-wrap:wrap;justify-content:space-between;padding:7px 13px}.nav-brand{flex:0 0 76px}.nav-brand img{width:75px;height:66px}.nav-order{font-size:12px;padding:9px 13px}.nav-links{order:3;width:100%;justify-content:space-around;gap:4px;padding:5px 0 10px}.nav-links a{font-size:11px;gap:4px}.nav-links a span{font-size:15px}.nav-links .nav-active{padding:7px 10px}.site-hero:before{inset:115px 0 0}.hero-scene{min-height:0;padding:28px 14px 0}.hero-main-logo{width:min(88vw,390px);height:255px;margin:-4px auto -12px}.hero-copy h2{font-size:29px;margin-bottom:20px}.hero-cta{min-width:230px;padding:13px 22px;font-size:17px}.benefits{grid-template-columns:repeat(2,1fr);row-gap:15px;margin-top:28px;padding:16px 4px 4px}.benefits>div{justify-content:flex-start;border-right:0;padding:0 8px}.benefits span{font-size:28px}.benefits p{font-size:12px}.hero-floor{height:12px}}
 </style>
 </head>
 <body>
-<header><div class="header-inner"><img class="brand-logo" src="logo.svg" alt="Lanches da Casa"><div class="hero-copy"><span class="hero-kicker">SABOR QUE VIRA MOMENTO</span><h2>Seu próximo lanche favorito<br><em>está aqui.</em></h2><p>Preparado com carinho, servido com qualidade.</p><a class="hero-cta" href="#cardapio">EXPLORAR CARDÁPIO <span aria-hidden="true">↘</span></a></div></div><div class="hero-glow" aria-hidden="true"></div></header>
+<header id="inicio" class="site-hero">
+ <nav class="top-nav" aria-label="Navegação principal">
+  <a class="nav-brand" href="#inicio"><img src="logo.svg" alt="Lanches da Casa"></a>
+  <div class="nav-links">
+   <a class="nav-active" href="#inicio"><span>⌂</span> Início</a>
+   <a href="#cardapio"><span>♜</span> Cardápio</a>
+   <a href="#sobre"><span>✦</span> Sobre Nós</a>
+   <a href="https://wa.me/556295725466" target="_blank" rel="noopener"><span>◉</span> Contato</a>
+  </div>
+  <a class="nav-order" href="#carrinho"><span>🛒</span> Meu Pedido <b id="navCartCount">0</b></a>
+ </nav>
+ <div class="hero-scene">
+  <div class="hero-copy">
+   <span class="hero-kicker">LANCHES DA CASA APRESENTA</span>
+   <img class="hero-main-logo" src="logo.svg" alt="Lanches da Casa">
+   <h2>Sabor de verdade,<br><em>no conforto da sua casa!</em></h2>
+   <a class="hero-cta" href="#cardapio"><span>♜</span> Ver Cardápio <b>›</b></a>
+  </div>
+  <div class="benefits" id="sobre">
+   <div><span>✦</span><p>Qualidade<br>em cada pedido</p></div>
+   <div><span>♧</span><p>Entrega<br>com cuidado</p></div>
+   <div><span>◇</span><p>Compra<br>segura</p></div>
+   <div><span>⌂</span><p>Feito com<br>muito amor</p></div>
+  </div>
+ </div>
+ <div class="hero-floor" aria-hidden="true"></div>
+</header>
 <section id="trackBox" style="max-width:1100px;margin:20px auto 0;padding:18px;background:#1c1c1c;border:1px solid #333;border-radius:14px">
 <h2>Acompanhar meu pedido</h2>
 <p class="muted">Informe o número do pedido e o telefone usado na compra para consultar o andamento.</p>
@@ -130,7 +192,7 @@ body{background-color:#080808;background-image:linear-gradient(rgba(5,5,5,.82),r
 <div id="filters" class="filters"></div>
 <div id="products"></div>
 </section>
-<aside class="cart">
+<aside class="cart" id="carrinho">
 <h2>Seu carrinho</h2><div id="cart"><p class="muted">Seu carrinho está vazio.</p></div>
 <div class="total" id="subtotal">Subtotal: R$ 0,00</div>
 <label>Tipo de pedido</label><select id="tipo" onchange="render()"><option value="entrega">Entrega (+ R$ 2,00)</option><option value="retirada">Retirada no local (grátis)</option></select>
