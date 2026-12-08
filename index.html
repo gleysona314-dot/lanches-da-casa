@@ -127,15 +127,10 @@ async function enviar(){
  const subtotal=cart.reduce((a,x)=>a+x.price,0),taxa=tipo==='entrega'?TAXA_ENTREGA:0,total=subtotal+taxa;
  const button=document.getElementById('finalizar');button.disabled=true;button.textContent='Registrando pedido...';
  try{
-  const pedido={cliente_nome:nome,nome_cliente:nome,telefone,tipo_entrega:tipo,endereco:endereco||null,complemento:complemento||null,referencia:referencia||null,pagamento,troco:trocoValor||null,observacoes:obs||null,subtotal,taxa_entrega:taxa,total,status:'recebido'};
-  const {data:pedidoCriado,error:pedidoErro}=await db.from('pedidos').insert(pedido).select('id').single();
+  const itens=cart.map(x=>({produto_nome:x.name,quantidade:1,preco_unitario:x.price,adicionais:x.details||''}));
+  const {data:pedidoId,error:pedidoErro}=await db.rpc('criar_pedido',{p_pedido:{cliente_nome:nome,telefone,tipo_entrega:tipo,endereco:endereco||null,complemento:complemento||null,referencia:referencia||null,pagamento,troco:trocoValor||null,observacoes:obs||null},p_itens:itens});
   if(pedidoErro)throw new Error('Não foi possível registrar o pedido: '+pedidoErro.message);
-  const itens=cart.map(x=>({pedido_id:pedidoCriado.id,produto_nome:x.name,quantidade:1,preco_unitario:x.price,adicionais:x.details||'',subtotal:x.price}));
-  const {error:itensErro}=await db.from('itens_pedido').insert(itens);
-  if(itensErro){
-   await db.from('pedidos').delete().eq('id',pedidoCriado.id);
-   throw new Error('O pedido não pôde ser concluído porque os itens não foram salvos: '+itensErro.message);
-  }
+  const pedidoCriado={id:pedidoId};
   let mensagem='*NOVO PEDIDO - LANCHES DA CASA*%0A*Pedido #'+pedidoCriado.id+'*%0A%0A';
   mensagem+='*Cliente:* '+encodeURIComponent(nome)+'%0A*Telefone:* '+encodeURIComponent(telefone)+'%0A';
   mensagem+='*Tipo:* '+(tipo==='entrega'?'Entrega':'Retirada no local')+'%0A';
