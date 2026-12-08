@@ -165,6 +165,7 @@ async function carregarPedidos(){
 }
 window.mudarStatus=async(id,status)=>{const {error}=await db.from('pedidos').update({status}).eq('id',id);msg(error?'Erro ao atualizar status: '+error.message:'Status do pedido atualizado.')};
 $('atualizarPedidos').onclick=carregarPedidos;
+setInterval(()=>{const painel=$('tab-pedidos');if(document.visibilityState==='visible'&&painel&&!painel.classList.contains('hidden'))carregarPedidos()},15000);
 verificar();
 </script>
 </body>
