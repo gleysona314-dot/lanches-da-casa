@@ -24,6 +24,17 @@ small,.muted{color:var(--muted)}label{display:block;margin:12px 0 5px}input,sele
 </head>
 <body>
 <header><h1>🍟 Lanches da Casa</h1><p>Seu lanche favorito, feito com carinho!</p></header>
+<section id="trackBox" style="max-width:1100px;margin:20px auto 0;padding:18px;background:#1c1c1c;border:1px solid #333;border-radius:14px">
+<h2>Acompanhar meu pedido</h2>
+<p class="muted">Informe o número do pedido e o telefone usado na compra para consultar o andamento.</p>
+<div style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end">
+<div><label for="trackId">Número do pedido</label><input id="trackId" type="number" min="1" placeholder="Ex.: 125"></div>
+<div><label for="trackPhone">Telefone / WhatsApp</label><input id="trackPhone" type="tel" placeholder="Telefone usado no pedido"></div>
+<button id="trackBtn" onclick="acompanharPedido()">Consultar</button>
+</div>
+<div id="trackResult" aria-live="polite"></div>
+</section>
+<style>@media(max-width:650px){#trackBox>div{grid-template-columns:1fr!important}}</style>
 <main>
 <section>
 <h2>Nosso cardápio</h2>
@@ -114,6 +125,30 @@ function render(){
 }
 function troco(){document.getElementById('campoTroco').style.display=document.getElementById('pagamento').value==='Dinheiro'?'block':'none'}
 window.troco=troco;window.render=render;
+window.acompanharPedido=async function(){
+ const id=document.getElementById('trackId').value.trim();
+ const telefone=document.getElementById('trackPhone').value.trim();
+ const out=document.getElementById('trackResult'),btn=document.getElementById('trackBtn');
+ if(!id||Number(id)<1)return alert('Informe o número do pedido.');
+ if(!telefone)return alert('Informe o telefone usado na compra.');
+ btn.disabled=true;btn.textContent='Consultando...';out.innerHTML='';
+ try{
+  const {data,error}=await db.rpc('acompanhar_pedido',{p_pedido_id:Number(id),p_telefone:telefone});
+  if(error)throw error;
+  if(!data){out.innerHTML='<p class="notice">Não encontramos um pedido com esses dados. Confira o número e o telefone.</p>';return}
+  const etapas=[['recebido','Pedido recebido'],['em_preparacao','Em preparação'],['saiu_para_entrega','Saiu para entrega'],['entregue','Entregue']];
+  const statusAtual=String(data.status||'recebido').toLowerCase();
+  const atual=etapas.findIndex(e=>e[0]===statusAtual);
+  const labels={recebido:'Pedido recebido',em_preparacao:'Em preparação',saiu_para_entrega:'Saiu para entrega',entregue:'Entregue',cancelado:'Pedido cancelado'};
+  let html='<div class="notice"><strong>Pedido #'+esc(data.id)+'</strong><br>Status: <strong>'+esc(labels[statusAtual]||data.status)+'</strong><br>Total: '+money(data.total)+'</div>';
+  if(statusAtual==='cancelado')html+='<p class="muted">Entre em contato com a loja caso tenha dúvidas.</p>';
+  else html+='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:14px 0">'+etapas.map((e,i)=>'<div style="padding:10px 5px;text-align:center;border-radius:8px;background:'+(i<=atual?'#b87900':'#333')+';font-size:13px">'+(i<=atual?'✓ ':'')+esc(e[1])+'</div>').join('')+'</div>';
+  if(Array.isArray(data.itens)&&data.itens.length)html+='<h3>Itens do pedido</h3>'+data.itens.map(x=>'<p>'+esc(x.quantidade)+'x '+esc(x.produto_nome)+'</p>').join('');
+  html+='<p class="muted">Para informações adicionais, fale com a loja pelo WhatsApp.</p>';
+  out.innerHTML=html;
+ }catch(e){out.innerHTML='<p class="notice">Não foi possível consultar agora. Tente novamente.</p>';console.error(e)}
+ finally{btn.disabled=false;btn.textContent='Consultar'}
+};
 async function enviar(){
  if(!cart.length)return alert('Adicione pelo menos um produto.');
  const nome=document.getElementById('nome').value.trim(),telefone=document.getElementById('telefone').value.trim();
