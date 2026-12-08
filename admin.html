@@ -130,9 +130,9 @@ $('produtoForm').onsubmit=async e=>{e.preventDefault();const row={nome:$('produt
 async function carregarAdicionais(){
  const {data,error}=await db.from('adicionais').select('*').order('nome');
  if(error){msg('Erro ao carregar adicionais: '+error.message);return}
- $('adicionaisLista').innerHTML=(data||[]).map(a=>'<div class="item"><b>'+esc(a.nome)+'</b> — '+brl(a['preço'])+' · limite '+esc(a.limite)+' · '+(a.ativo?'Ativo':'Inativo')+' <button class="sec" onclick="alternarAdicional(\''+esc(a.id)+'\','+(!a.ativo)+')">Alterar status</button></div>').join('')||'<p class="muted">Nenhum adicional cadastrado.</p>';
+ $('adicionaisLista').innerHTML=(data||[]).map(a=>'<div class="item"><b>'+esc(a.nome)+'</b> — '+brl(a.preco)+' · limite '+esc(a.limite)+' · '+(a.ativo?'Ativo':'Inativo')+' <button class="sec" onclick="alternarAdicional(\''+esc(a.id)+'\','+(!a.ativo)+')">Alterar status</button></div>').join('')||'<p class="muted">Nenhum adicional cadastrado.</p>';
 }
-$('adicionalForm').onsubmit=async e=>{e.preventDefault();const {error}=await db.from('adicionais').insert({nome:$('adicionalNome').value.trim(),'preço':Number($('adicionalPreco').value),limite:Number($('adicionalLimite').value),ativo:$('adicionalAtivo').checked});if(error){msg('Erro: '+error.message);return}$('adicionalForm').reset();$('adicionalLimite').value=3;$('adicionalAtivo').checked=true;await carregarAdicionais();msg('Adicional cadastrado.')};
+$('adicionalForm').onsubmit=async e=>{e.preventDefault();const {error}=await db.from('adicionais').insert({nome:$('adicionalNome').value.trim(),preco:Number($('adicionalPreco').value),limite:Number($('adicionalLimite').value),ativo:$('adicionalAtivo').checked});if(error){msg('Erro: '+error.message);return}$('adicionalForm').reset();$('adicionalLimite').value=3;$('adicionalAtivo').checked=true;await carregarAdicionais();msg('Adicional cadastrado.')};
 window.alternarAdicional=async(id,ativo)=>{const {error}=await db.from('adicionais').update({ativo}).eq('id',id);if(error){msg(error.message);return}await carregarAdicionais()};
 async function carregarPedidos(){
  const {data,error}=await db.from('pedidos').select('*').order('criado_em',{ascending:false}).limit(100);
