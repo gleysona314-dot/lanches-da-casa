@@ -193,7 +193,7 @@ async function enviar(){
   linhasMensagem.push('', '*Subtotal:* '+money(subtotal), '*Taxa de entrega:* '+money(taxa), '*TOTAL:* '+money(total), '*Pagamento:* '+pagamento);
   if(pagamento==='Dinheiro'&&trocoValor)linhasMensagem.push('*Troco para:* '+trocoValor);
   if(obs)linhasMensagem.push('*Observações:* '+obs);
-  const mensagem=linhasMensagem.join('\\n');
+  const mensagem=linhasMensagem.join('\n');
   const linkWhatsApp='https://wa.me/'+WHATSAPP_LOJA+'?text='+encodeURIComponent(mensagem);
   if(whatsappWindow)whatsappWindow.location.href=linkWhatsApp;
   const confirmacao=document.getElementById('confirmacaoPedido');
