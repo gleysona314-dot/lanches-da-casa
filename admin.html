@@ -56,7 +56,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;bor
 </section>
 <section id="tab-categorias" class="panel hidden"><h2>Categorias</h2><form id="categoriaForm" class="grid"><input type="hidden" id="categoriaId"><div><label>Nome da categoria</label><input id="categoriaNome" required></div><div><label><input id="categoriaAtiva" type="checkbox" checked style="width:auto"> Ativa</label><button id="salvarCategoriaBtn">Adicionar categoria</button> <button type="button" class="sec" id="cancelarCategoria">Limpar</button></div></form><div id="categoriasLista"></div></section>
 <section id="tab-adicionais" class="panel hidden"><h2>Adicionais</h2><form id="adicionalForm" class="grid"><input type="hidden" id="adicionalId"><div><label>Nome</label><input id="adicionalNome" required></div><div><label>Preço (R$)</label><input id="adicionalPreco" type="number" min="0" step="0.01" required></div><div><label>Limite por pedido</label><input id="adicionalLimite" type="number" min="1" value="3" required></div><div><label><input id="adicionalAtivo" type="checkbox" checked style="width:auto"> Ativo</label><button id="salvarAdicionalBtn">Adicionar adicional</button> <button type="button" class="sec" id="cancelarAdicional">Limpar</button></div></form><div id="adicionaisLista"></div></section>
-<section id="tab-pedidos" class="panel hidden"><h2>Pedidos</h2><p class="muted">Pedidos recebidos e salvos no banco.</p><button id="atualizarPedidos" class="sec">Atualizar lista</button><div id="pedidosLista" class="tablewrap"></div></section>
+<section id="tab-pedidos" class="panel hidden"><h2>Pedidos</h2><p class="muted">Pedidos em andamento aparecem normalmente. Pedidos concluídos ficam visíveis por 15 minutos e depois saem desta lista. Os registros continuam guardados no banco de dados.</p><button id="atualizarPedidos" class="sec">Atualizar lista</button><div id="pedidosLista" class="tablewrap"></div></section>
 <p id="appMsg" class="muted"></p>
 </section>
 </main>
@@ -151,7 +151,8 @@ window.excluirAdicional=async id=>{
 async function carregarPedidos(){
  const {data,error}=await db.from('pedidos').select('*').order('criado_em',{ascending:false}).limit(100);
  if(error){$('pedidosLista').textContent='Erro ao carregar pedidos: '+error.message;return}
- const pedidos=data||[];
+ const limiteConclusao=Date.now()-15*60*1000;
+ const pedidos=(data||[]).filter(p=>p.status!=='concluido'||(p.concluido_em&&new Date(p.concluido_em).getTime()>limiteConclusao));
  const ids=pedidos.map(p=>p.id);
  let itens=[];
  if(ids.length){const r=await db.from('itens_pedido').select('*').in('pedido_id',ids);if(r.error){$('pedidosLista').textContent='Pedidos carregados, mas não foi possível carregar os itens: '+r.error.message;return}itens=r.data||[]}
@@ -163,7 +164,7 @@ async function carregarPedidos(){
   const nomesStatus={recebido:'Pedido recebido',em_preparo:'Em preparação',saiu_para_entrega:'Saiu para entrega',pronto_para_retirada:'PRONTO PARA A RETIRADA',concluido:'Concluído',cancelado:'Cancelado'};
   return '<tr><td>#'+esc(p.id)+'<br><small>'+esc(p.criado_em||p.created_at||'')+'</small><br><small>'+esc(p.tipo_entrega==='retirada'?'Retirada no local':'Entrega')+'</small></td><td>'+esc(p.nome_cliente||p.cliente_nome||'')+'<br>'+esc(p.telefone||'')+'<br>'+esc(endereco)+'</td><td>'+resumo+'</td><td>'+brl(p.total)+'<br><small>Taxa: '+brl(p.taxa_entrega)+'</small><br><small>'+esc(p.pagamento||'')+'</small></td><td><select onchange="mudarStatus(\''+esc(p.id)+'\',this.value)">'+opcoesStatus.map(s=>'<option value="'+s+'" '+(p.status===s?'selected':'')+'>'+nomesStatus[s]+'</option>').join('')+'</select></td></tr>';
  }).join('')+'</tbody></table>';
- if(!data?.length)$('pedidosLista').innerHTML='<p class="muted">Ainda não há pedidos salvos no banco.</p>';
+ if(!pedidos.length)$('pedidosLista').innerHTML='<p class="muted">Nenhum pedido aguardando atendimento no momento.</p>';
 }
 window.mudarStatus=async(id,status)=>{const {error}=await db.from('pedidos').update({status}).eq('id',id);msg(error?'Erro ao atualizar status: '+error.message:'Status do pedido atualizado.')};
 $('atualizarPedidos').onclick=carregarPedidos;
