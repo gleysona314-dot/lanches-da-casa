@@ -83,7 +83,7 @@ th{color:#ffdf9a;background:#211b11;font-size:13px;letter-spacing:.4px}
 </section>
 <section id="tab-categorias" class="panel hidden"><h2>Categorias</h2><form id="categoriaForm" class="grid"><input type="hidden" id="categoriaId"><div><label>Nome da categoria</label><input id="categoriaNome" required></div><div><label><input id="categoriaAtiva" type="checkbox" checked style="width:auto"> Ativa</label><button id="salvarCategoriaBtn">Adicionar categoria</button> <button type="button" class="sec" id="cancelarCategoria">Limpar</button></div></form><div id="categoriasLista"></div></section>
 <section id="tab-adicionais" class="panel hidden"><h2>Adicionais</h2><form id="adicionalForm" class="grid"><input type="hidden" id="adicionalId"><div><label>Nome</label><input id="adicionalNome" required></div><div><label>Preço (R$)</label><input id="adicionalPreco" type="number" min="0" step="0.01" required></div><div><label>Limite por pedido</label><input id="adicionalLimite" type="number" min="1" value="3" required></div><div><label><input id="adicionalAtivo" type="checkbox" checked style="width:auto"> Ativo</label><button id="salvarAdicionalBtn">Adicionar adicional</button> <button type="button" class="sec" id="cancelarAdicional">Limpar</button></div></form><div id="adicionaisLista"></div></section>
-<section id="tab-pedidos" class="panel hidden"><h2>Pedidos</h2><p class="muted">Pedidos em andamento aparecem normalmente. Pedidos concluídos ficam visíveis por 15 minutos e depois saem desta lista. Os registros continuam guardados no banco de dados.</p><button id="atualizarPedidos" class="sec">Atualizar lista</button><div id="pedidosLista" class="tablewrap"></div></section>
+<section id="tab-pedidos" class="panel hidden"><h2>Pedidos</h2><p class="muted">Pedidos em andamento aparecem normalmente. Pedidos concluídos ficam visíveis por 15 minutos e depois saem desta lista. Os registros continuam guardados no banco de dados.</p><button id="atualizarPedidos" class="sec">Atualizar lista</button><div id="avisoCancelamento" class="notice hidden" role="status" aria-live="polite"></div><div id="pedidosLista" class="tablewrap"></div></section>
 <p id="appMsg" class="muted"></p>
 </section>
 </main>
@@ -92,6 +92,7 @@ const SUPABASE_URL='https://fwipnejawxpzwyhllvcj.supabase.co';
 const SUPABASE_KEY='sb_publishable_LvLQ0YP8cCe7ClLOeGVU0Q_aa2dxSM8';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let categoriasCache=[];
+let statusPedidosConhecidos=null;
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const brl=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -206,7 +207,8 @@ window.mudarStatus=async(id,status)=>{
   alert('Este pedido ainda não teve o pagamento confirmado. Ele não pode avançar para preparação.');
   carregarPedidos();return;
  }
- const {error}=await db.from('pedidos').update({status}).eq('id',id);
+ const atualizacao={status};if(status==='cancelado')atualizacao.cancelado_em=new Date().toISOString();
+  const {error}=await db.from('pedidos').update(atualizacao).eq('id',id);
  msg(error?'Erro ao atualizar status: '+error.message:'Status do pedido atualizado.');
  carregarPedidos();
 };
