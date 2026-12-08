@@ -155,6 +155,18 @@ html{scroll-behavior:smooth;scroll-padding-top:24px}
 .info-panel .info-highlight{color:#f4c76d;font-family:Georgia,serif;font-style:italic;font-size:20px}
 .contact-panel .hero-cta{margin-top:10px}
 @media(max-width:760px){.info-sections{grid-template-columns:1fr;margin:18px auto 35px;gap:14px}.info-panel{padding:21px}}
+
+/* Fotos dos produtos ao lado das informações */
+#products{display:flex;flex-direction:column;gap:13px}
+.product.product-with-photo{display:grid;grid-template-columns:116px minmax(0,1fr) auto;align-items:center;gap:17px;padding:13px 16px;min-height:132px}
+.product-photo{width:116px;height:104px;object-fit:cover;border-radius:10px;border:1px solid #85632e;box-shadow:0 5px 16px #0008;background:#0d0b08}
+.product-photo-empty{display:grid;place-content:center;text-align:center;color:#c59a4d;font-family:Georgia,serif;font-weight:bold;font-size:13px;letter-spacing:2px;background:radial-gradient(circle,#302313,#0c0b09)}
+.product-details{min-width:0}
+.product-details strong{display:block;color:#fff0cf;font-size:17px}
+.product-details p{color:#c9c0b2;margin:6px 0;font-size:13px;line-height:1.45}
+.product-details .price{display:inline-block;margin-top:3px}
+.product-with-photo>button{white-space:nowrap}
+@media(max-width:540px){.product.product-with-photo{grid-template-columns:88px minmax(0,1fr);gap:11px;padding:11px}.product-photo{width:88px;height:88px}.product-details strong{font-size:15px}.product-details p{font-size:12px}.product-with-photo>button{grid-column:2;justify-self:start;padding:9px 15px}}
 </style>
 </head>
 <body>
@@ -264,7 +276,7 @@ function renderFilters(){
 window.setCategory=id=>{activeCategory=id;renderFilters();renderProducts()};
 function renderProducts(){
  const shown=activeCategory==='todos'?products:products.filter(p=>String(p.categoria_id||'')===String(activeCategory));
- document.getElementById('products').innerHTML=shown.map(p=>'<div class="product"><div><strong>'+esc(p.nome)+'</strong><p>'+esc(p.descricao||'')+'</p><span class="price">'+money(p.preco)+'</span></div><button onclick="personalizar(\''+esc(p.id)+'\')">Adicionar</button></div>').join('')||'<p class="muted">Nenhum produto nesta categoria.</p>';
+ document.getElementById('products').innerHTML=shown.map(p=>'<article class="product product-with-photo">'+(p.imagem_url?'<img class="product-photo" src="'+esc(p.imagem_url)+'" alt="'+esc(p.nome)+'" loading="lazy">':'<div class="product-photo product-photo-empty" aria-label="Foto indisponível">LANCHES<br>DA CASA</div>')+'<div class="product-details"><strong>'+esc(p.nome)+'</strong><p>'+esc(p.descricao||'')+'</p><span class="price">'+money(p.preco)+'</span></div><button onclick="personalizar(\\''+esc(p.id)+'\\')">Adicionar</button></article>').join('')||'<p class="muted">Nenhum produto nesta categoria.</p>'
 }
 window.personalizar=id=>{
  const p=products.find(x=>String(x.id)===String(id));if(!p)return;
