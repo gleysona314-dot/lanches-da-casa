@@ -129,6 +129,9 @@ window.troco=troco;window.render=render;
 let pedidoAcompanhado=null;
 let atualizandoAcompanhamento=false;
 let statusAcompanhado=null;
+function prazoCancelamento(id){
+ try{const x=JSON.parse(localStorage.getItem('ldc_pedido_'+id)||'null');return x&&Number(x.createdAt)?Number(x.createdAt)+60000:0}catch(e){return 0}
+}
 async function atualizarAcompanhamento(silencioso=false){
  if(!pedidoAcompanhado||atualizandoAcompanhamento)return;
  atualizandoAcompanhamento=true;
@@ -144,6 +147,11 @@ async function atualizarAcompanhamento(silencioso=false){
   let html='<div class="notice"><strong>Pedido #'+esc(data.id)+'</strong><br>Status: <strong>'+esc(labels[statusAtual]||data.status)+'</strong><br>Total: '+money(data.total)+'<br><small>Atualização automática a cada 8 segundos.</small></div>';
   if(statusAtual==='cancelado')html+='<p class="muted">Este pedido foi cancelado. Entre em contato com a loja caso tenha dúvidas.</p>';
   else html+='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:14px 0">'+etapas.map((e,i)=>'<div style="padding:10px 5px;text-align:center;border-radius:8px;background:'+(i<=atual?'#b87900':'#333')+';font-size:13px">'+(i<=atual?'✓ ':'')+esc(e[1])+'</div>').join('')+'</div>';
+  if(statusAtual==='recebido'){
+   const prazo=prazoCancelamento(data.id),restante=prazo-Date.now();
+   if(prazo&&restante>0)html+='<div class="notice"><p>Você pode cancelar este pedido nos próximos <strong id="tempoCancelar">'+Math.ceil(restante/1000)+' segundos</strong>.</p><button type="button" class="secondary" id="cancelarPedidoBtn" onclick="cancelarPedidoCliente()">Cancelar pedido</button></div>';
+   else if(prazo)html+='<p class="muted">O prazo de 1 minuto para cancelar este pedido terminou.</p>';
+  }
   if(Array.isArray(data.itens)&&data.itens.length)html+='<h3>Itens do pedido</h3>'+data.itens.map(x=>'<p>'+esc(x.quantidade)+'x '+esc(x.produto_nome)+'</p>').join('');
   html+='<p class="muted">Para informações adicionais, fale com a loja pelo WhatsApp.</p>';
   out.innerHTML=html;
@@ -151,6 +159,24 @@ async function atualizarAcompanhamento(silencioso=false){
  }catch(e){if(!silencioso)out.innerHTML='<p class="notice">Não foi possível consultar agora. Tente novamente.</p>';console.error(e)}
  finally{atualizandoAcompanhamento=false}
 }
+window.cancelarPedidoCliente=async function(){
+ if(!pedidoAcompanhado)return;
+ const prazo=prazoCancelamento(pedidoAcompanhado.id);
+ if(!prazo||Date.now()>prazo){alert('O prazo de 1 minuto para cancelar este pedido terminou.');await atualizarAcompanhamento();return}
+ if(!confirm('Tem certeza de que deseja cancelar este pedido?'))return;
+ const btn=document.getElementById('cancelarPedidoBtn');
+ if(btn){btn.disabled=true;btn.textContent='Cancelando...'}
+ const janela=window.open('about:blank','_blank');
+ try{
+  const {data,error}=await db.rpc('cancelar_pedido',{p_pedido_id:Number(pedidoAcompanhado.id),p_telefone:pedidoAcompanhado.telefone});
+  if(error)throw error;
+  if(!data||data.ok!==true)throw new Error(data?.message||'Não foi possível cancelar o pedido.');
+  localStorage.removeItem('ldc_pedido_'+pedidoAcompanhado.id);
+  const msg='*CANCELAMENTO DE PEDIDO - LANCHES DA CASA*\nO cliente cancelou o pedido #'+pedidoAcompanhado.id+'.\nTelefone: '+pedidoAcompanhado.telefone;
+  if(janela)janela.location.href='https://wa.me/'+WHATSAPP_LOJA+'?text='+encodeURIComponent(msg);
+  await atualizarAcompanhamento();
+ }catch(e){if(janela)janela.close();alert(e.message||'Não foi possível cancelar o pedido.');await atualizarAcompanhamento()}
+};
 window.acompanharPedido=async function(){
  const id=document.getElementById('trackId').value.trim();
  const telefone=document.getElementById('trackPhone').value.trim();
@@ -162,7 +188,8 @@ window.acompanharPedido=async function(){
  try{await atualizarAcompanhamento(false)}
  finally{btn.disabled=false;btn.textContent='Consultar'}
 };
-setInterval(()=>{if(document.visibilityState==='visible'&&pedidoAcompanhado)atualizarAcompanhamento(true)},8000);
+setInterval(()=>{if(document.visibilityState==='visible'&&pedidoAcompanhado){const el=document.getElementById('tempoCancelar');if(el){const restante=prazoCancelamento(pedidoAcompanhado.id)-Date.now();if(restante>0)el.textContent=Math.ceil(restante/1000)+' segundos';else atualizarAcompanhamento(true)}atualizarAcompanhamento(true)}},1000);
+
 async function enviar(){
  if(!cart.length)return alert('Adicione pelo menos um produto.');
  const nome=document.getElementById('nome').value.trim(),telefone=document.getElementById('telefone').value.trim();
@@ -181,6 +208,7 @@ async function enviar(){
   const {data:pedidoId,error:pedidoErro}=await db.rpc('criar_pedido',{p_pedido:{cliente_nome:nome,telefone,tipo_entrega:tipo,endereco:endereco||null,complemento:complemento||null,referencia:referencia||null,pagamento,troco:trocoValor||null,observacoes:obs||null},p_itens:itens});
   if(pedidoErro)throw new Error('Não foi possível registrar o pedido: '+pedidoErro.message);
   const pedidoCriado={id:pedidoId};
+  localStorage.setItem('ldc_pedido_'+pedidoId,JSON.stringify({createdAt:Date.now(),telefone}));
   const linhasMensagem = [
    '*NOVO PEDIDO - LANCHES DA CASA*',
    '*Pedido #'+pedidoCriado.id+'*',
