@@ -394,42 +394,68 @@ async function enviar(){
  if(!telefone)return alert('Informe seu telefone ou WhatsApp.');
  if(tipo==='entrega'&&!endereco)return alert('Informe o endereço para entrega.');
  if(pagamento==='Dinheiro'&&!trocoValor&&!confirm('Não informou o valor para troco. Deseja continuar sem troco?'))return;
+ const online=pagamento==='PIX'||pagamento==='Cartão de crédito';
  const subtotal=cart.reduce((a,x)=>a+x.price,0),taxa=tipo==='entrega'?TAXA_ENTREGA:0,total=subtotal+taxa;
- const button=document.getElementById('finalizar');button.disabled=true;button.textContent='Registrando pedido...';
- const whatsappWindow=window.open('about:blank','_blank');
+ const button=document.getElementById('finalizar');
+ button.disabled=true;button.textContent=online?'Preparando pagamento...':'Registrando pedido...';
+ let janela=null;
  try{
   const itens=cart.map(x=>({produto_nome:x.name,quantidade:1,preco_unitario:x.price,adicionais:x.details||''}));
+  if(online){
+   janela=window.open('about:blank','_blank');
+   const assinatura=JSON.stringify({nome,telefone,tipo,endereco,complemento,referencia,pagamento,obs,itens});
+   const chavePendente='ldc_pagamento_pendente';
+   let pendente=null;
+   try{pendente=JSON.parse(localStorage.getItem(chavePendente)||'null')}catch(_e){}
+   let pedidoId=pendente&&pendente.assinatura===assinatura&&pendente.expira>Date.now()?pendente.id:null;
+   if(!pedidoId){
+    const {data,error}=await db.rpc('criar_pedido_online',{
+     p_pedido:{cliente_nome:nome,telefone,tipo_entrega:tipo,endereco:endereco||null,complemento:complemento||null,referencia:referencia||null,pagamento,troco:null,observacoes:obs||null},
+     p_itens:itens
+    });
+    if(error)throw new Error('Não foi possível registrar o pedido: '+error.message);
+    pedidoId=data;
+    localStorage.setItem(chavePendente,JSON.stringify({id:pedidoId,assinatura,expira:Date.now()+24*60*60*1000}));
+   }
+   localStorage.setItem('ldc_pedido_'+pedidoId,JSON.stringify({createdAt:Date.now(),telefone,tipo}));
+   const {data:linkData,error:linkError}=await db.functions.invoke('infinitepay-criar-link',{body:{pedido_id:pedidoId,telefone}});
+   if(linkError)throw new Error('O pedido #'+pedidoId+' foi registrado, mas não conseguimos gerar o link. Tente finalizar novamente sem alterar os dados. Detalhe: '+linkError.message);
+   const paymentUrl=linkData?.url;
+   if(!paymentUrl)throw new Error('O pedido #'+pedidoId+' foi registrado, mas a InfinitePay não retornou o link. Tente novamente.');
+   localStorage.removeItem(chavePendente);
+   const confirmacao=document.getElementById('confirmacaoPedido');
+   confirmacao.innerHTML='<div class="notice" style="margin-top:14px;border:1px solid var(--gold)"><h3 style="color:var(--gold);margin:0 0 8px">Pedido registrado!</h3><p>Seu pedido é <strong>#'+esc(pedidoId)+'</strong>, no valor de <strong>'+money(total)+'</strong>.</p><p>Finalize o pagamento com PIX ou cartão na página segura da InfinitePay. O pedido só será enviado para preparação depois da confirmação do pagamento.</p><button type="button" onclick="document.getElementById(\'trackId\').value=\''+esc(pedidoId)+'\';document.getElementById(\'trackPhone\').value=\''+esc(telefone)+'\';document.getElementById(\'trackBox\').scrollIntoView({behavior:\'smooth\'});">Acompanhar meu pedido</button></div>';
+   document.getElementById('trackId').value=pedidoId;
+   document.getElementById('trackPhone').value=telefone;
+   cart=[];render();
+   confirmacao.scrollIntoView({behavior:'smooth',block:'center'});
+   if(janela)janela.location.href=paymentUrl;
+   else window.location.href=paymentUrl;
+   return;
+  }
+  const whatsappWindow=window.open('about:blank','_blank');
+  janela=whatsappWindow;
   const {data:pedidoId,error:pedidoErro}=await db.rpc('criar_pedido',{p_pedido:{cliente_nome:nome,telefone,tipo_entrega:tipo,endereco:endereco||null,complemento:complemento||null,referencia:referencia||null,pagamento,troco:trocoValor||null,observacoes:obs||null},p_itens:itens});
   if(pedidoErro)throw new Error('Não foi possível registrar o pedido: '+pedidoErro.message);
   const pedidoCriado={id:pedidoId};
   localStorage.setItem('ldc_pedido_'+pedidoId,JSON.stringify({createdAt:Date.now(),telefone,tipo}));
-  const linhasMensagem = [
-   '*NOVO PEDIDO - LANCHES DA CASA*',
-   '*Pedido #'+pedidoCriado.id+'*',
-   '',
-   '*Seu pedido foi registrado com sucesso!*',
-   '',
+  const linhasMensagem=[
+   '*NOVO PEDIDO - LANCHES DA CASA*','*Pedido #'+pedidoCriado.id+'*','',
+   '*Seu pedido foi registrado com sucesso!*','',
    '*UTILIZE O NUMERO DO PEDIDO ACIMA E ACOMPANHE SEU PEDIDO* na opcao Acompanhar meu pedido em nosso site, informando tambem o telefone utilizado na compra.',
-   '',
-   '*Cliente:* '+nome,
-   '*Telefone:* '+telefone,
-   '*Tipo:* '+(tipo==='entrega'?'Entrega':'Retirada no local')
+   '','*Cliente:* '+nome,'*Telefone:* '+telefone,'*Tipo:* '+(tipo==='entrega'?'Entrega':'Retirada no local')
   ];
   if(tipo==='entrega'){
    linhasMensagem.push('*Endereço:* '+endereco);
    if(complemento)linhasMensagem.push('*Complemento:* '+complemento);
    if(referencia)linhasMensagem.push('*Referência:* '+referencia);
   }
-  linhasMensagem.push('', '*ITENS DO PEDIDO*');
-  cart.forEach((x,i)=>{
-   linhasMensagem.push((i+1)+'. '+x.name+' - '+money(x.price));
-   if(x.details)linhasMensagem.push('   '+x.details);
-  });
-  linhasMensagem.push('', '*Subtotal:* '+money(subtotal), '*Taxa de entrega:* '+money(taxa), '*TOTAL:* '+money(total), '*Pagamento:* '+pagamento);
+  linhasMensagem.push('','*ITENS DO PEDIDO*');
+  cart.forEach((x,i)=>{linhasMensagem.push((i+1)+'. '+x.name+' - '+money(x.price));if(x.details)linhasMensagem.push('   '+x.details)});
+  linhasMensagem.push('','*Subtotal:* '+money(subtotal),'*Taxa de entrega:* '+money(taxa),'*TOTAL:* '+money(total),'*Pagamento:* '+pagamento);
   if(pagamento==='Dinheiro'&&trocoValor)linhasMensagem.push('*Troco para:* '+trocoValor);
   if(obs)linhasMensagem.push('*Observações:* '+obs);
-  const mensagem=linhasMensagem.join('\n');
-  const linkWhatsApp='https://wa.me/'+WHATSAPP_LOJA+'?text='+encodeURIComponent(mensagem);
+  const linkWhatsApp='https://wa.me/'+WHATSAPP_LOJA+'?text='+encodeURIComponent(linhasMensagem.join('\n'));
   if(whatsappWindow)whatsappWindow.location.href=linkWhatsApp;
   const confirmacao=document.getElementById('confirmacaoPedido');
   confirmacao.innerHTML='<div class="notice" style="margin-top:14px;border:1px solid var(--gold)"><h3 style="color:var(--gold);margin:0 0 8px">Pedido confirmado!</h3><p>Seu número do pedido é:</p><p style="font-size:28px;font-weight:bold;margin:8px 0">#'+esc(pedidoCriado.id)+'</p><p>Guarde esse número para acompanhar seu pedido. O telefone informado na compra também será usado na consulta.</p><button type="button" onclick="document.getElementById(\'trackId\').value=\''+esc(pedidoCriado.id)+'\';document.getElementById(\'trackPhone\').value=\''+esc(telefone)+'\';document.getElementById(\'trackBox\').scrollIntoView({behavior:\'smooth\'});">Acompanhar meu pedido</button><p class="muted">O WhatsApp da loja foi aberto para você enviar os detalhes e combinar ou confirmar o pagamento.</p></div>';
@@ -437,8 +463,12 @@ async function enviar(){
   document.getElementById('trackPhone').value=telefone;
   cart=[];render();
   confirmacao.scrollIntoView({behavior:'smooth',block:'center'});
- }catch(err){if(whatsappWindow)whatsappWindow.close();alert(err.message)}
- finally{button.disabled=false;button.textContent='Confirmar pedido e finalizar pagamento'}
+ }catch(err){
+  if(janela)janela.close();
+  alert(err.message||'Não foi possível finalizar o pedido.');
+ }finally{
+  button.disabled=false;button.textContent='Confirmar pedido e finalizar pagamento';
+ }
 }
 loadCatalog();
 </script>
