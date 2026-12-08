@@ -144,6 +144,17 @@ body{background-color:#080706;background-image:linear-gradient(#050505b8,#050505
 #cardapio{scroll-margin-top:22px}
 @media(max-width:850px){.top-nav{padding:8px 16px;gap:10px}.nav-brand{flex-basis:92px}.nav-brand img{width:90px;height:78px}.nav-links{gap:10px}.nav-links a{font-size:12px}.nav-links .nav-active{padding:9px 12px}.nav-order{padding:11px 14px;font-size:13px}}
 @media(max-width:620px){.site-hero{min-height:0;padding-bottom:16px}.top-nav{height:auto;min-height:82px;flex-wrap:wrap;justify-content:space-between;padding:7px 13px}.nav-brand{flex:0 0 76px}.nav-brand img{width:75px;height:66px}.nav-order{font-size:12px;padding:9px 13px}.nav-links{order:3;width:100%;justify-content:space-around;gap:4px;padding:5px 0 10px}.nav-links a{font-size:11px;gap:4px}.nav-links a span{font-size:15px}.nav-links .nav-active{padding:7px 10px}.site-hero:before{inset:115px 0 0}.hero-scene{min-height:0;padding:28px 14px 0}.hero-main-logo{width:min(88vw,390px);height:255px;margin:-4px auto -12px}.hero-copy h2{font-size:29px;margin-bottom:20px}.hero-cta{min-width:230px;padding:13px 22px;font-size:17px}.benefits{grid-template-columns:repeat(2,1fr);row-gap:15px;margin-top:28px;padding:16px 4px 4px}.benefits>div{justify-content:flex-start;border-right:0;padding:0 8px}.benefits span{font-size:28px}.benefits p{font-size:12px}.hero-floor{height:12px}}
+
+/* Destinos reais do menu */
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+#inicio,#cardapio,#carrinho,#sobre,#contato{scroll-margin-top:24px}
+.info-sections{max-width:1180px;margin:28px auto 55px;padding:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.info-panel{padding:28px;background:linear-gradient(145deg,#1c1a16,#111);border:1px solid #80602b;border-radius:18px;box-shadow:0 18px 48px #0008}
+.info-panel h2{margin:9px 0 12px;color:#ffe0a0;font-size:27px}
+.info-panel p{color:#d1c8b9;line-height:1.75;margin:8px 0}
+.info-panel .info-highlight{color:#f4c76d;font-family:Georgia,serif;font-style:italic;font-size:20px}
+.contact-panel .hero-cta{margin-top:10px}
+@media(max-width:760px){.info-sections{grid-template-columns:1fr;margin:18px auto 35px;gap:14px}.info-panel{padding:21px}}
 </style>
 </head>
 <body>
@@ -154,7 +165,7 @@ body{background-color:#080706;background-image:linear-gradient(#050505b8,#050505
    <a class="nav-active" href="#inicio"><span>⌂</span> Início</a>
    <a href="#cardapio"><span>♜</span> Cardápio</a>
    <a href="#sobre"><span>✦</span> Sobre Nós</a>
-   <a href="https://wa.me/556295725466" target="_blank" rel="noopener"><span>◉</span> Contato</a>
+   <a href="#contato"><span>◉</span> Contato</a>
   </div>
   <a class="nav-order" href="#carrinho"><span>🛒</span> Meu Pedido <b id="navCartCount">0</b></a>
  </nav>
@@ -165,7 +176,7 @@ body{background-color:#080706;background-image:linear-gradient(#050505b8,#050505
    <h2>Sabor de verdade,<br><em>no conforto da sua casa!</em></h2>
    <a class="hero-cta" href="#cardapio"><span>♜</span> Ver Cardápio <b>›</b></a>
   </div>
-  <div class="benefits" id="sobre">
+  <div class="benefits">
    <div><span>✦</span><p>Qualidade<br>em cada pedido</p></div>
    <div><span>♧</span><p>Entrega<br>com cuidado</p></div>
    <div><span>◇</span><p>Compra<br>segura</p></div>
@@ -211,6 +222,20 @@ body{background-color:#080706;background-image:linear-gradient(#050505b8,#050505
 <p class="muted">Ao confirmar, seu pedido será registrado e o WhatsApp da loja será aberto para combinar ou confirmar o pagamento.</p>
 </aside>
 </main>
+<section class="info-sections" aria-label="Informações da loja">
+ <section id="sobre" class="info-panel">
+  <span class="section-kicker">CONHEÇA A NOSSA CASA</span>
+  <h2>Sobre Nós</h2>
+  <p>A Lanches da Casa acredita que um bom lanche combina sabor, qualidade e carinho em cada pedido. Preparamos tudo pensando em levar até você uma experiência gostosa e especial.</p>
+  <p class="info-highlight">Sabor de verdade, no conforto da sua casa!</p>
+ </section>
+ <section id="contato" class="info-panel contact-panel">
+  <span class="section-kicker">ESTAMOS AQUI PARA VOCÊ</span>
+  <h2>Fale com a Lanches da Casa</h2>
+  <p>Tem alguma dúvida sobre o cardápio ou seu pedido? Entre em contato com a nossa equipe pelo WhatsApp.</p>
+  <a class="hero-cta" href="https://wa.me/556295725466" target="_blank" rel="noopener"><span>◉</span> Falar pelo WhatsApp <b>›</b></a>
+ </section>
+</section>
 <script>
 const SUPABASE_URL='https://fwipnejawxpzwyhllvcj.supabase.co';
 const SUPABASE_KEY='sb_publishable_LvLQ0YP8cCe7ClLOeGVU0Q_aa2dxSM8';
