@@ -100,7 +100,7 @@ async function carregarCategorias(){
  if(error){msg('Erro ao carregar categorias: '+error.message);return}
  categoriasCache=data||[];
  $('produtoCategoria').innerHTML='<option value="">Sem categoria</option>'+categoriasCache.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.nome)+'</option>').join('');
- $('categoriasLista').innerHTML=categoriasCache.map(c=>'<div class="item"><b>'+esc(c.nome)+'</b> — '+(c.ativo?'Ativa':'Inativa')+' <button class="sec" onclick="alternarCategoria(\''+esc(c.id)+'\','+(!c.ativo)+')">Alterar status</button> <button class="danger" onclick="excluirCategoria(\\''+esc(c.id)+'\\')">Excluir categoria</button></div>').join('')||'<p class="muted">Nenhuma categoria cadastrada.</p>';
+ $('categoriasLista').innerHTML=categoriasCache.map(c=>'<div class="item"><b>'+esc(c.nome)+'</b> — '+(c.ativo?'Ativa':'Inativa')+' <button class="sec" onclick="alternarCategoria(\''+esc(c.id)+'\','+(!c.ativo)+')">Alterar status</button> <button class="danger" onclick="excluirCategoria(\''+esc(c.id)+'\')">Excluir categoria</button></div>').join('')||'<p class="muted">Nenhuma categoria cadastrada.</p>';
 }
 $('categoriaForm').onsubmit=async e=>{e.preventDefault();const {error}=await db.from('categorias').insert({nome:$('categoriaNome').value.trim(),ativo:$('categoriaAtiva').checked});if(error){msg('Erro: '+error.message);return}$('categoriaNome').value='';await carregarCategorias();msg('Categoria cadastrada.')};
 window.alternarCategoria=async(id,ativo)=>{const {error}=await db.from('categorias').update({ativo}).eq('id',id);if(error){msg(error.message);return}await carregarCategorias()};
