@@ -126,30 +126,43 @@ function render(){
 }
 function troco(){document.getElementById('campoTroco').style.display=document.getElementById('pagamento').value==='Dinheiro'?'block':'none'}
 window.troco=troco;window.render=render;
-window.acompanharPedido=async function(){
- const id=document.getElementById('trackId').value.trim();
- const telefone=document.getElementById('trackPhone').value.trim();
- const out=document.getElementById('trackResult'),btn=document.getElementById('trackBtn');
- if(!id||Number(id)<1)return alert('Informe o número do pedido.');
- if(!telefone)return alert('Informe o telefone usado na compra.');
- btn.disabled=true;btn.textContent='Consultando...';out.innerHTML='';
+let pedidoAcompanhado=null;
+let atualizandoAcompanhamento=false;
+let statusAcompanhado=null;
+async function atualizarAcompanhamento(silencioso=false){
+ if(!pedidoAcompanhado||atualizandoAcompanhamento)return;
+ atualizandoAcompanhamento=true;
+ const out=document.getElementById('trackResult');
  try{
-  const {data,error}=await db.rpc('acompanhar_pedido',{p_pedido_id:Number(id),p_telefone:telefone});
+  const {data,error}=await db.rpc('acompanhar_pedido',{p_pedido_id:Number(pedidoAcompanhado.id),p_telefone:pedidoAcompanhado.telefone});
   if(error)throw error;
-  if(!data){out.innerHTML='<p class="notice">Não encontramos um pedido com esses dados. Confira o número e o telefone.</p>';return}
+  if(!data){if(!silencioso)out.innerHTML='<p class="notice">Não encontramos um pedido com esses dados. Confira o número e o telefone.</p>';return}
   const etapas=[['recebido','Pedido recebido'],['em_preparo','Em preparação'],['saiu_para_entrega','Saiu para entrega'],['concluido','Concluído']];
   const statusAtual=String(data.status||'recebido').toLowerCase();
   const atual=etapas.findIndex(e=>e[0]===statusAtual);
   const labels={recebido:'Pedido recebido',em_preparo:'Em preparação',saiu_para_entrega:'Saiu para entrega',concluido:'Pedido concluído',cancelado:'Pedido cancelado'};
-  let html='<div class="notice"><strong>Pedido #'+esc(data.id)+'</strong><br>Status: <strong>'+esc(labels[statusAtual]||data.status)+'</strong><br>Total: '+money(data.total)+'</div>';
-  if(statusAtual==='cancelado')html+='<p class="muted">Entre em contato com a loja caso tenha dúvidas.</p>';
+  let html='<div class="notice"><strong>Pedido #'+esc(data.id)+'</strong><br>Status: <strong>'+esc(labels[statusAtual]||data.status)+'</strong><br>Total: '+money(data.total)+'<br><small>Atualização automática a cada 8 segundos.</small></div>';
+  if(statusAtual==='cancelado')html+='<p class="muted">Este pedido foi cancelado. Entre em contato com a loja caso tenha dúvidas.</p>';
   else html+='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:14px 0">'+etapas.map((e,i)=>'<div style="padding:10px 5px;text-align:center;border-radius:8px;background:'+(i<=atual?'#b87900':'#333')+';font-size:13px">'+(i<=atual?'✓ ':'')+esc(e[1])+'</div>').join('')+'</div>';
   if(Array.isArray(data.itens)&&data.itens.length)html+='<h3>Itens do pedido</h3>'+data.itens.map(x=>'<p>'+esc(x.quantidade)+'x '+esc(x.produto_nome)+'</p>').join('');
   html+='<p class="muted">Para informações adicionais, fale com a loja pelo WhatsApp.</p>';
   out.innerHTML=html;
- }catch(e){out.innerHTML='<p class="notice">Não foi possível consultar agora. Tente novamente.</p>';console.error(e)}
+  statusAcompanhado=statusAtual;
+ }catch(e){if(!silencioso)out.innerHTML='<p class="notice">Não foi possível consultar agora. Tente novamente.</p>';console.error(e)}
+ finally{atualizandoAcompanhamento=false}
+}
+window.acompanharPedido=async function(){
+ const id=document.getElementById('trackId').value.trim();
+ const telefone=document.getElementById('trackPhone').value.trim();
+ const btn=document.getElementById('trackBtn'),out=document.getElementById('trackResult');
+ if(!id||Number(id)<1)return alert('Informe o número do pedido.');
+ if(!telefone)return alert('Informe o telefone usado na compra.');
+ pedidoAcompanhado={id,telefone};
+ btn.disabled=true;btn.textContent='Consultando...';out.innerHTML='';
+ try{await atualizarAcompanhamento(false)}
  finally{btn.disabled=false;btn.textContent='Consultar'}
 };
+setInterval(()=>{if(document.visibilityState==='visible'&&pedidoAcompanhado)atualizarAcompanhamento(true)},8000);
 async function enviar(){
  if(!cart.length)return alert('Adicione pelo menos um produto.');
  const nome=document.getElementById('nome').value.trim(),telefone=document.getElementById('telefone').value.trim();
