@@ -276,7 +276,7 @@ function renderFilters(){
 window.setCategory=id=>{activeCategory=id;renderFilters();renderProducts()};
 function renderProducts(){
  const shown=activeCategory==='todos'?products:products.filter(p=>String(p.categoria_id||'')===String(activeCategory));
- document.getElementById('products').innerHTML=shown.map(p=>'<article class="product product-with-photo">'+(p.imagem_url?'<img class="product-photo" src="'+esc(p.imagem_url)+'" alt="'+esc(p.nome)+'" loading="lazy">':'<div class="product-photo product-photo-empty" aria-label="Foto indisponível">LANCHES<br>DA CASA</div>')+'<div class="product-details"><strong>'+esc(p.nome)+'</strong><p>'+esc(p.descricao||'')+'</p><span class="price">'+money(p.preco)+'</span></div><button onclick="personalizar(\\''+esc(p.id)+'\\')">Adicionar</button></article>').join('')||'<p class="muted">Nenhum produto nesta categoria.</p>'
+ document.getElementById('products').innerHTML=shown.map(p=>'<article class="product product-with-photo">'+(p.imagem_url?'<img class="product-photo" src="'+esc(p.imagem_url)+'" alt="'+esc(p.nome)+'" loading="lazy">':'<div class="product-photo product-photo-empty" aria-label="Foto indisponível">LANCHES<br>DA CASA</div>')+'<div class="product-details"><strong>'+esc(p.nome)+'</strong><p>'+esc(p.descricao||'')+'</p><span class="price">'+money(p.preco)+'</span></div><button onclick="personalizar(\''+esc(p.id)+'\')">Adicionar</button></article>').join('')||'<p class="muted">Nenhum produto nesta categoria.</p>'
 }
 window.personalizar=id=>{
  const p=products.find(x=>String(x.id)===String(id));if(!p)return;
