@@ -56,10 +56,15 @@ label{font-size:13px;font-weight:600;color:#ddd}
 #trackBox>div{gap:12px!important}
 #trackResult{margin-top:12px}
 @media(max-width:760px){main{margin:16px auto;gap:15px}main>section,.cart{padding:17px}.cart{position:static}header{padding:34px 16px}#trackBox{margin:14px 12px 0!important;padding:17px!important}.product{gap:10px;padding:13px}.product button{padding:10px 12px}}
+
+/* Logo oficial premium */
+.brand-logo{display:block;width:min(100%,390px);height:auto;max-height:270px;object-fit:contain;margin:0 auto 6px;filter:drop-shadow(0 8px 18px #0009)}
+header p{font-size:15px;letter-spacing:.35px}
+@media(max-width:600px){.brand-logo{width:min(88vw,330px);max-height:230px}}
 </style>
 </head>
 <body>
-<header><h1>🍟 Lanches da Casa</h1><p>Seu lanche favorito, feito com carinho!</p></header>
+<header><img class="brand-logo" src="logo.svg" alt="Lanches da Casa"><p>Seu lanche favorito, feito com carinho!</p></header>
 <section id="trackBox" style="max-width:1100px;margin:20px auto 0;padding:18px;background:#1c1c1c;border:1px solid #333;border-radius:14px">
 <h2>Acompanhar meu pedido</h2>
 <p class="muted">Informe o número do pedido e o telefone usado na compra para consultar o andamento.</p>
