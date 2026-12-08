@@ -151,7 +151,16 @@ window.excluirAdicional=async id=>{
 async function carregarPedidos(){
  const {data,error}=await db.from('pedidos').select('*').order('criado_em',{ascending:false}).limit(100);
  if(error){$('pedidosLista').textContent='Erro ao carregar pedidos: '+error.message;return}
- $('pedidosLista').innerHTML='<table><thead><tr><th>Pedido</th><th>Cliente</th><th>Total</th><th>Status</th></tr></thead><tbody>'+(data||[]).map(p=>'<tr><td>#'+esc(p.id)+'<br><small>'+esc(p.criado_em||'')+'</small></td><td>'+esc(p.nome_cliente||'')+'<br>'+esc(p.telefone||'')+'<br>'+esc(p.endereco||'')+'</td><td>'+brl(p.total)+'</td><td><select onchange="mudarStatus(\''+esc(p.id)+'\',this.value)">'+['recebido','em_preparo','saiu_para_entrega','concluido','cancelado'].map(s=>'<option value="'+s+'" '+(p.status===s?'selected':'')+'>'+s.replaceAll('_',' ')+'</option>').join('')+'</select></td></tr>').join('')+'</tbody></table>';
+ const pedidos=data||[];
+ const ids=pedidos.map(p=>p.id);
+ let itens=[];
+ if(ids.length){const r=await db.from('itens_pedido').select('*').in('pedido_id',ids);if(r.error){$('pedidosLista').textContent='Pedidos carregados, mas não foi possível carregar os itens: '+r.error.message;return}itens=r.data||[]}
+ $('pedidosLista').innerHTML='<table><thead><tr><th>Pedido</th><th>Cliente e entrega</th><th>Itens</th><th>Total</th><th>Status</th></tr></thead><tbody>'+pedidos.map(p=>{
+  const lista=itens.filter(i=>String(i.pedido_id)===String(p.id));
+  const resumo=lista.map(i=>esc(i.quantidade)+'x '+esc(i.produto_nome)+' — '+brl(i.subtotal)+(i.adicionais?'<br><small>'+esc(i.adicionais)+'</small>':'')).join('<br>')||'Itens não encontrados';
+  const endereco=[p.endereco,p.complemento,p.referencia].filter(Boolean).join(' · ');
+  return '<tr><td>#'+esc(p.id)+'<br><small>'+esc(p.criado_em||p.created_at||'')+'</small><br><small>'+esc(p.tipo_entrega||'')+'</small></td><td>'+esc(p.nome_cliente||p.cliente_nome||'')+'<br>'+esc(p.telefone||'')+'<br>'+esc(endereco)+'</td><td>'+resumo+'</td><td>'+brl(p.total)+'<br><small>Taxa: '+brl(p.taxa_entrega)+'</small><br><small>'+esc(p.pagamento||'')+'</small></td><td><select onchange="mudarStatus(\''+esc(p.id)+'\',this.value)">'+['recebido','em_preparo','saiu_para_entrega','concluido','cancelado'].map(s=>'<option value="'+s+'" '+(p.status===s?'selected':'')+'>'+s.replaceAll('_',' ')+'</option>').join('')+'</select></td></tr>';
+ }).join('')+'</tbody></table>';
  if(!data?.length)$('pedidosLista').innerHTML='<p class="muted">Ainda não há pedidos salvos no banco.</p>';
 }
 window.mudarStatus=async(id,status)=>{const {error}=await db.from('pedidos').update({status}).eq('id',id);msg(error?'Erro ao atualizar status: '+error.message:'Status do pedido atualizado.')};
