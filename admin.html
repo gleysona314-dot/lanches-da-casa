@@ -100,10 +100,22 @@ async function carregarCategorias(){
  if(error){msg('Erro ao carregar categorias: '+error.message);return}
  categoriasCache=data||[];
  $('produtoCategoria').innerHTML='<option value="">Sem categoria</option>'+categoriasCache.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.nome)+'</option>').join('');
- $('categoriasLista').innerHTML=categoriasCache.map(c=>'<div class="item"><b>'+esc(c.nome)+'</b> — '+(c.ativo?'Ativa':'Inativa')+' <button class="sec" onclick="alternarCategoria(\''+esc(c.id)+'\','+(!c.ativo)+')">Alterar status</button></div>').join('')||'<p class="muted">Nenhuma categoria cadastrada.</p>';
+ $('categoriasLista').innerHTML=categoriasCache.map(c=>'<div class="item"><b>'+esc(c.nome)+'</b> — '+(c.ativo?'Ativa':'Inativa')+' <button class="sec" onclick="alternarCategoria(\''+esc(c.id)+'\','+(!c.ativo)+')">Alterar status</button> <button class="danger" onclick="excluirCategoria(\\''+esc(c.id)+'\\')">Excluir categoria</button></div>').join('')||'<p class="muted">Nenhuma categoria cadastrada.</p>';
 }
 $('categoriaForm').onsubmit=async e=>{e.preventDefault();const {error}=await db.from('categorias').insert({nome:$('categoriaNome').value.trim(),ativo:$('categoriaAtiva').checked});if(error){msg('Erro: '+error.message);return}$('categoriaNome').value='';await carregarCategorias();msg('Categoria cadastrada.')};
 window.alternarCategoria=async(id,ativo)=>{const {error}=await db.from('categorias').update({ativo}).eq('id',id);if(error){msg(error.message);return}await carregarCategorias()};
+window.excluirCategoria=async id=>{
+ const categoria=categoriasCache.find(x=>String(x.id)===String(id));
+ if(!categoria)return;
+ if(!confirm('Tem certeza que deseja excluir a categoria "'+categoria.nome+'"?'))return;
+ const {count,error:consultaErro}=await db.from('produtos').select('id',{count:'exact',head:true}).eq('categoria_id',id);
+ if(consultaErro){msg('Não foi possível verificar os produtos desta categoria: '+consultaErro.message);return}
+ if(count>0){msg('Esta categoria possui '+count+' produto(s). Antes de excluí-la, edite esses produtos e escolha outra categoria ou deixe-os sem categoria.');return}
+ const {error}=await db.from('categorias').delete().eq('id',id);
+ if(error){msg('Erro ao excluir categoria: '+error.message);return}
+ await carregarCategorias();
+ msg('Categoria excluída com sucesso.')
+};
 async function carregarProdutos(){
  const {data,error}=await db.from('produtos').select('*').order('nome');
  if(error){msg('Erro ao carregar produtos: '+error.message);return}
