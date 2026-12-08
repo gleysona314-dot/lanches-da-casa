@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 760" role="img" aria-labelledby="title desc">
+<title id="title">Lanches da Casa</title><desc id="desc">Logo premium com telhado em formato de pão de hambúrguer, nome Lanches da Casa e base de pão.</desc>
+<defs>
+ <linearGradient id="bun" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe08a"/><stop offset=".48" stop-color="#eaa52e"/><stop offset="1" stop-color="#9b4b12"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0a6"/><stop offset=".35" stop-color="#f5bd42"/><stop offset=".7" stop-color="#b66a0a"/><stop offset="1" stop-color="#ffe08a"/></linearGradient>
+ <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#d8d4cc"/><stop offset="1" stop-color="#8d8981"/></linearGradient>
+ <linearGradient id="lettuce" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b5e45b"/><stop offset="1" stop-color="#397a19"/></linearGradient>
+ <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="10"/><feOffset dy="10"/><feComponentTransfer><feFuncA type="linear" slope=".65"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<g filter="url(#shadow)" stroke-linejoin="round">
+ <path d="M90 300 Q110 115 500 72 Q890 115 910 300 L875 335 L125 335Z" fill="url(#bun)" stroke="#f5b632" stroke-width="12"/>
+ <path d="M125 298 Q500 75 875 298" fill="none" stroke="#ffe7a0" stroke-width="8" opacity=".75"/>
+ <g fill="#fff0c2" stroke="#a45d12" stroke-width="2">
+  <ellipse cx="260" cy="210" rx="9" ry="16" transform="rotate(28 260 210)"/><ellipse cx="330" cy="166" rx="8" ry="14" transform="rotate(22 330 166)"/><ellipse cx="410" cy="137" rx="8" ry="14"/><ellipse cx="500" cy="124" rx="8" ry="14"/><ellipse cx="590" cy="137" rx="8" ry="14"/><ellipse cx="670" cy="166" rx="8" ry="14" transform="rotate(-22 670 166)"/><ellipse cx="740" cy="210" rx="9" ry="16" transform="rotate(-28 740 210)"/>
+ </g>
+ <path d="M430 295 V235 Q500 168 570 235 V295" fill="#16120c" stroke="url(#gold)" stroke-width="12"/>
+ <path d="M500 206 V294 M447 250 H553" stroke="url(#gold)" stroke-width="9"/>
+ <path d="M82 333 Q115 365 145 340 Q175 370 205 340 Q235 370 265 340 Q295 370 325 340 Q355 370 385 340 Q415 370 445 340 Q475 370 505 340 Q535 370 565 340 Q595 370 625 340 Q655 370 685 340 Q715 370 745 340 Q775 370 805 340 Q835 370 865 340 Q895 365 918 333" fill="none" stroke="url(#lettuce)" stroke-width="28"/>
+ <path d="M100 374 Q500 420 900 374" fill="none" stroke="#bd3021" stroke-width="26"/>
+ <path d="M110 402 Q230 450 350 410 Q500 465 650 410 Q770 450 890 402" fill="none" stroke="url(#gold)" stroke-width="22"/>
+ <rect x="78" y="425" width="844" height="245" rx="34" fill="#100e0b" stroke="url(#gold)" stroke-width="12"/>
+ <text x="500" y="535" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-size="112" font-weight="900" letter-spacing="3" fill="url(#silver)" stroke="#33271a" stroke-width="3" paint-order="stroke">LANCHES</text>
+ <path d="M190 558 H390 M610 558 H810" stroke="url(#gold)" stroke-width="8"/>
+ <text x="500" y="620" text-anchor="middle" font-family="Georgia,serif" font-size="64" font-style="italic" font-weight="bold" fill="url(#gold)">da CASA</text>
+ <path d="M170 686 Q500 726 830 686 Q790 750 500 748 Q210 750 170 686" fill="url(#bun)" stroke="url(#gold)" stroke-width="8"/>
+</g>
+</svg>
