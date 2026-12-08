@@ -267,6 +267,7 @@ function modal(html){
 }
 function fecharModal(){document.getElementById('modal')?.remove()}
 function render(){
+ const badge=document.getElementById('navCartCount');if(badge)badge.textContent=String(cart.length);
  const el=document.getElementById('cart');
  if(!cart.length)el.innerHTML='<p class="muted">Seu carrinho está vazio.</p>';
  else el.innerHTML=cart.map((x,i)=>'<div class="cart-item"><b>'+esc(x.name)+'</b> — '+money(x.price)+'<br><small>'+esc(x.details||'')+'</small><br><button class="secondary" onclick="cart.splice('+i+',1);render()">Remover</button></div>').join('');
