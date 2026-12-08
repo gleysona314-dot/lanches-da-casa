@@ -336,9 +336,10 @@ async function atualizarAcompanhamento(silencioso=false){
   const retirada=tipoLocal==='retirada'||statusAtual==='pronto_para_retirada';
   const etapas=retirada?[['recebido','Pedido recebido'],['em_preparo','Em preparação'],['pronto_para_retirada','Pronto para a retirada'],['concluido','Retirado / concluído']]:[['recebido','Pedido recebido'],['em_preparo','Em preparação'],['saiu_para_entrega','Saiu para entrega'],['concluido','Pedido concluído']];
   const atual=etapas.findIndex(e=>e[0]===statusAtual);
-  const labels={recebido:'Pedido recebido',em_preparo:'Em preparação',saiu_para_entrega:'Saiu para entrega',pronto_para_retirada:'PRONTO PARA A RETIRADA',concluido:retirada?'Retirada concluída':'Pedido concluído',cancelado:'Pedido cancelado'};
+  const labels={aguardando_pagamento:'Aguardando pagamento',recebido:'Pedido recebido',em_preparo:'Em preparação',saiu_para_entrega:'Saiu para entrega',pronto_para_retirada:'PRONTO PARA A RETIRADA',concluido:retirada?'Retirada concluída':'Pedido concluído',cancelado:'Pedido cancelado'};
   let html='<div class="notice"><strong>Pedido #'+esc(data.id)+'</strong><br>Status: <strong>'+esc(labels[statusAtual]||data.status)+'</strong><br>Total: '+money(data.total)+'<br><small>Atualização automática a cada 8 segundos.</small></div>';
   if(statusAtual==='cancelado')html+='<p class="muted">Este pedido foi cancelado. Entre em contato com a loja caso tenha dúvidas.</p>';
+  else if(statusAtual==='aguardando_pagamento')html+='<div class="notice">Estamos aguardando a confirmação do pagamento pela InfinitePay. Assim que for confirmado, seu pedido seguirá para preparação automaticamente.</div>';
   else html+='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:14px 0">'+etapas.map((e,i)=>'<div style="padding:10px 5px;text-align:center;border-radius:8px;background:'+(i<=atual?'#b87900':'#333')+';font-size:13px">'+(i<=atual?'✓ ':'')+esc(e[1])+'</div>').join('')+'</div>';
   if(statusAtual==='recebido'){
    const prazo=prazoCancelamento(data.id),restante=prazo-Date.now();
