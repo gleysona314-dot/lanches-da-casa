@@ -188,7 +188,8 @@ window.acompanharPedido=async function(){
  try{await atualizarAcompanhamento(false)}
  finally{btn.disabled=false;btn.textContent='Consultar'}
 };
-setInterval(()=>{if(document.visibilityState==='visible'&&pedidoAcompanhado){const el=document.getElementById('tempoCancelar');if(el){const restante=prazoCancelamento(pedidoAcompanhado.id)-Date.now();if(restante>0)el.textContent=Math.ceil(restante/1000)+' segundos';else atualizarAcompanhamento(true)}atualizarAcompanhamento(true)}},1000);
+setInterval(()=>{if(document.visibilityState==='visible'&&pedidoAcompanhado){const el=document.getElementById('tempoCancelar');if(el){const restante=prazoCancelamento(pedidoAcompanhado.id)-Date.now();if(restante>0)el.textContent=Math.ceil(restante/1000)+' segundos';else atualizarAcompanhamento(true)} }},1000);
+setInterval(()=>{if(document.visibilityState==='visible'&&pedidoAcompanhado)atualizarAcompanhamento(true)},8000);
 
 async function enviar(){
  if(!cart.length)return alert('Adicione pelo menos um produto.');
