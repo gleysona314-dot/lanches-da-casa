@@ -129,8 +129,11 @@ window.troco=troco;window.render=render;
 let pedidoAcompanhado=null;
 let atualizandoAcompanhamento=false;
 let statusAcompanhado=null;
+function dadosPedidoLocal(id){
+ try{return JSON.parse(localStorage.getItem('ldc_pedido_'+id)||'null')||{}}catch(e){return {}}
+}
 function prazoCancelamento(id){
- try{const x=JSON.parse(localStorage.getItem('ldc_pedido_'+id)||'null');return x&&Number(x.createdAt)?Number(x.createdAt)+60000:0}catch(e){return 0}
+ const x=dadosPedidoLocal(id);return x&&Number(x.createdAt)?Number(x.createdAt)+60000:0
 }
 async function atualizarAcompanhamento(silencioso=false){
  if(!pedidoAcompanhado||atualizandoAcompanhamento)return;
@@ -140,10 +143,12 @@ async function atualizarAcompanhamento(silencioso=false){
   const {data,error}=await db.rpc('acompanhar_pedido',{p_pedido_id:Number(pedidoAcompanhado.id),p_telefone:pedidoAcompanhado.telefone});
   if(error)throw error;
   if(!data){if(!silencioso)out.innerHTML='<p class="notice">Não encontramos um pedido com esses dados. Confira o número e o telefone.</p>';return}
-  const etapas=[['recebido','Pedido recebido'],['em_preparo','Em preparação'],['saiu_para_entrega','Saiu para entrega'],['concluido','Concluído']];
   const statusAtual=String(data.status||'recebido').toLowerCase();
+  const tipoLocal=String(dadosPedidoLocal(data.id).tipo||'').toLowerCase();
+  const retirada=tipoLocal==='retirada'||statusAtual==='pronto_para_retirada';
+  const etapas=retirada?[['recebido','Pedido recebido'],['em_preparo','Em preparação'],['pronto_para_retirada','Pronto para a retirada'],['concluido','Retirado / concluído']]:[['recebido','Pedido recebido'],['em_preparo','Em preparação'],['saiu_para_entrega','Saiu para entrega'],['concluido','Pedido concluído']];
   const atual=etapas.findIndex(e=>e[0]===statusAtual);
-  const labels={recebido:'Pedido recebido',em_preparo:'Em preparação',saiu_para_entrega:'Saiu para entrega',concluido:'Pedido concluído',cancelado:'Pedido cancelado'};
+  const labels={recebido:'Pedido recebido',em_preparo:'Em preparação',saiu_para_entrega:'Saiu para entrega',pronto_para_retirada:'PRONTO PARA A RETIRADA',concluido:retirada?'Retirada concluída':'Pedido concluído',cancelado:'Pedido cancelado'};
   let html='<div class="notice"><strong>Pedido #'+esc(data.id)+'</strong><br>Status: <strong>'+esc(labels[statusAtual]||data.status)+'</strong><br>Total: '+money(data.total)+'<br><small>Atualização automática a cada 8 segundos.</small></div>';
   if(statusAtual==='cancelado')html+='<p class="muted">Este pedido foi cancelado. Entre em contato com a loja caso tenha dúvidas.</p>';
   else html+='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:14px 0">'+etapas.map((e,i)=>'<div style="padding:10px 5px;text-align:center;border-radius:8px;background:'+(i<=atual?'#b87900':'#333')+';font-size:13px">'+(i<=atual?'✓ ':'')+esc(e[1])+'</div>').join('')+'</div>';
@@ -209,7 +214,7 @@ async function enviar(){
   const {data:pedidoId,error:pedidoErro}=await db.rpc('criar_pedido',{p_pedido:{cliente_nome:nome,telefone,tipo_entrega:tipo,endereco:endereco||null,complemento:complemento||null,referencia:referencia||null,pagamento,troco:trocoValor||null,observacoes:obs||null},p_itens:itens});
   if(pedidoErro)throw new Error('Não foi possível registrar o pedido: '+pedidoErro.message);
   const pedidoCriado={id:pedidoId};
-  localStorage.setItem('ldc_pedido_'+pedidoId,JSON.stringify({createdAt:Date.now(),telefone}));
+  localStorage.setItem('ldc_pedido_'+pedidoId,JSON.stringify({createdAt:Date.now(),telefone,tipo}));
   const linhasMensagem = [
    '*NOVO PEDIDO - LANCHES DA CASA*',
    '*Pedido #'+pedidoCriado.id+'*',
