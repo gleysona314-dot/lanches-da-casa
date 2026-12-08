@@ -191,13 +191,25 @@ async function carregarPedidos(){
   const lista=itens.filter(i=>String(i.pedido_id)===String(p.id));
   const resumo=lista.map(i=>esc(i.quantidade)+'x '+esc(i.produto_nome)+' — '+brl(i.subtotal)+(i.adicionais?'<br><small>'+esc(i.adicionais)+'</small>':'')).join('<br>')||'Itens não encontrados';
   const endereco=[p.endereco,p.complemento,p.referencia].filter(Boolean).join(' · ');
-  const opcoesStatus=p.tipo_entrega==='retirada'?['recebido','em_preparo','pronto_para_retirada','concluido','cancelado']:['recebido','em_preparo','saiu_para_entrega','concluido','cancelado'];
-  const nomesStatus={recebido:'Pedido recebido',em_preparo:'Em preparação',saiu_para_entrega:'Saiu para entrega',pronto_para_retirada:'PRONTO PARA A RETIRADA',concluido:'Concluído',cancelado:'Cancelado'};
-  return '<tr><td>#'+esc(p.id)+'<br><small>'+esc(p.criado_em||p.created_at||'')+'</small><br><small>'+esc(p.tipo_entrega==='retirada'?'Retirada no local':'Entrega')+'</small></td><td>'+esc(p.nome_cliente||p.cliente_nome||'')+'<br>'+esc(p.telefone||'')+'<br>'+esc(endereco)+'</td><td>'+resumo+'</td><td>'+brl(p.total)+'<br><small>Taxa: '+brl(p.taxa_entrega)+'</small><br><small>'+esc(p.pagamento||'')+'</small></td><td><select onchange="mudarStatus(\''+esc(p.id)+'\',this.value)">'+opcoesStatus.map(s=>'<option value="'+s+'" '+(p.status===s?'selected':'')+'>'+nomesStatus[s]+'</option>').join('')+'</select></td></tr>';
+  const aguardandoPagamento=p.gateway==='infinitepay'&&p.status_pagamento!=='pago';
+  const opcoesStatus=aguardandoPagamento?['aguardando_pagamento','cancelado']:(p.tipo_entrega==='retirada'?['recebido','em_preparo','pronto_para_retirada','concluido','cancelado']:['recebido','em_preparo','saiu_para_entrega','concluido','cancelado']);
+  const nomesStatus={aguardando_pagamento:'Aguardando pagamento',recebido:'Pedido recebido',em_preparo:'Em preparação',saiu_para_entrega:'Saiu para entrega',pronto_para_retirada:'PRONTO PARA A RETIRADA',concluido:'Concluído',cancelado:'Cancelado'};
+  const situacaoPagamento=p.gateway==='infinitepay'?(p.status_pagamento==='pago'?'Pagamento confirmado':'Aguardando pagamento'):'';
+  return '<tr><td>#'+esc(p.id)+'<br><small>'+esc(p.criado_em||p.created_at||'')+'</small><br><small>'+esc(p.tipo_entrega==='retirada'?'Retirada no local':'Entrega')+'</small></td><td>'+esc(p.nome_cliente||p.cliente_nome||'')+'<br>'+esc(p.telefone||'')+'<br>'+esc(endereco)+'</td><td>'+resumo+'</td><td>'+brl(p.total)+'<br><small>Taxa: '+brl(p.taxa_entrega)+'</small><br><small>'+esc(p.pagamento||'')+'</small><br><small>'+esc(situacaoPagamento)+'</small></td><td><select onchange="mudarStatus(\''+esc(p.id)+'\',this.value)">'+opcoesStatus.map(s=>'<option value="'+s+'" '+(p.status===s?'selected':'')+'>'+nomesStatus[s]+'</option>').join('')+'</select></td></tr>';
  }).join('')+'</tbody></table>';
  if(!pedidos.length)$('pedidosLista').innerHTML='<p class="muted">Nenhum pedido aguardando atendimento no momento.</p>';
 }
-window.mudarStatus=async(id,status)=>{const {error}=await db.from('pedidos').update({status}).eq('id',id);msg(error?'Erro ao atualizar status: '+error.message:'Status do pedido atualizado.')};
+window.mudarStatus=async(id,status)=>{
+ const {data:pedido,error:consultaErro}=await db.from('pedidos').select('gateway,status_pagamento').eq('id',id).maybeSingle();
+ if(consultaErro||!pedido){msg('Não foi possível conferir o pagamento deste pedido.');carregarPedidos();return}
+ if(pedido.gateway==='infinitepay'&&pedido.status_pagamento!=='pago'&&!['aguardando_pagamento','cancelado'].includes(status)){
+  alert('Este pedido ainda não teve o pagamento confirmado. Ele não pode avançar para preparação.');
+  carregarPedidos();return;
+ }
+ const {error}=await db.from('pedidos').update({status}).eq('id',id);
+ msg(error?'Erro ao atualizar status: '+error.message:'Status do pedido atualizado.');
+ carregarPedidos();
+};
 $('atualizarPedidos').onclick=carregarPedidos;
 setInterval(()=>{const painel=$('tab-pedidos');if(document.visibilityState==='visible'&&painel&&!painel.classList.contains('hidden'))carregarPedidos()},15000);
 verificar();
