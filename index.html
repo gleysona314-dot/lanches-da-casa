@@ -33,7 +33,7 @@ small,.muted{color:var(--muted)}label{display:block;margin:12px 0 5px}input,sele
 <aside class="cart">
 <h2>Seu carrinho</h2><div id="cart"><p class="muted">Seu carrinho está vazio.</p></div>
 <div class="total" id="subtotal">Subtotal: R$ 0,00</div>
-<label>Tipo de pedido</label><select id="tipo" onchange="render()"><option value="entrega">Entrega (+ R$ 2,00)</option><option value="retirada">Retirada no local (grátis)</option></select>
+<label>Tipo de pedido</label><select id="tipo" onchange="render()"><option value="entrega">Entrega (+ R$ 3,00)</option><option value="retirada">Retirada no local (grátis)</option></select>
 <div class="total" id="total">Total: R$ 0,00</div>
 <h2>Dados do pedido</h2>
 <label>Nome</label><input id="nome" placeholder="Seu nome">
@@ -76,7 +76,7 @@ function addBatata(){
 }
 function openFrutas(){modal(`<h3>Escolha seu copo</h3><label>Sabor</label><select id="sabor"><option value="9.99">Morango com creme de avelã e Ninho — R$ 9,99</option><option value="9.99">Uva com creme de avelã e Ninho — R$ 9,99</option><option value="9.99">Banana com creme de avelã e Ninho — R$ 9,99</option><option value="14.99">Salada de frutas — R$ 14,99</option></select><button onclick="let s=document.getElementById('sabor');add('Copo com frutas',Number(s.value),s.options[s.selectedIndex].text);document.getElementById('modal').remove()">Adicionar</button> <button class="secondary" onclick="document.getElementById('modal').remove()">Cancelar</button>`)}
 function modal(content){let old=document.getElementById('modal');if(old)old.remove();let d=document.createElement('div');d.id='modal';d.style='position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:18px;z-index:5';d.innerHTML=`<div style="background:#202020;border:1px solid #555;border-radius:14px;padding:20px;width:min(500px,100%);max-height:90vh;overflow:auto">${content}</div>`;document.body.appendChild(d)}
-function render(){let el=document.getElementById('cart');if(!cart.length)el.innerHTML='<p class="muted">Seu carrinho está vazio.</p>';else el.innerHTML=cart.map((x,i)=>`<div class="cart-item"><b>${x.name}</b> — ${money(x.price)}<br><small>${x.details||''}</small><br><button class="secondary" onclick="cart.splice(${i},1);render()">Remover</button></div>`).join('');let sub=cart.reduce((a,x)=>a+x.price,0),fee=document.getElementById('tipo').value==='entrega'?2:0;document.getElementById('subtotal').textContent='Subtotal: '+money(sub);document.getElementById('total').textContent='Total: '+money(sub+fee)}
+function render(){let el=document.getElementById('cart');if(!cart.length)el.innerHTML='<p class="muted">Seu carrinho está vazio.</p>';else el.innerHTML=cart.map((x,i)=>`<div class="cart-item"><b>${x.name}</b> — ${money(x.price)}<br><small>${x.details||''}</small><br><button class="secondary" onclick="cart.splice(${i},1);render()">Remover</button></div>`).join('');let sub=cart.reduce((a,x)=>a+x.price,0),fee=document.getElementById('tipo').value==='entrega'?3:0;document.getElementById('subtotal').textContent='Subtotal: '+money(sub);document.getElementById('total').textContent='Total: '+money(sub+fee)}
 function troco(){document.getElementById('campoTroco').style.display=document.getElementById('pagamento').value==='Dinheiro'?'block':'none'}
 function enviar(){
  if(!cart.length)return alert('Adicione pelo menos um produto.');
@@ -94,7 +94,7 @@ function enviar(){
    if(!confirm('Não informou o valor para troco. Deseja continuar sem troco?')) return;
  }
  const subtotal=cart.reduce((a,x)=>a+x.price,0);
- const taxa=tipo==='entrega'?2:0;
+ const taxa=tipo==='entrega'?3:0;
  const total=subtotal+taxa;
  let mensagem='*NOVO PEDIDO - LANCHES DA CASA*%0A%0A';
  mensagem+='*Cliente:* '+encodeURIComponent(nome)+'%0A';
