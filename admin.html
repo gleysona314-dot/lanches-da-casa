@@ -40,7 +40,8 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;bor
 <button data-tab="produtos">Produtos</button><button data-tab="categorias" class="sec">Categorias</button><button data-tab="adicionais" class="sec">Adicionais</button><button data-tab="pedidos" class="sec">Pedidos</button>
 </nav>
 <section id="tab-produtos" class="panel">
-<h2>Produtos</h2>
+<h2>Gerenciar produtos do cardápio</h2>
+<p class="muted">Cadastre novos itens ou selecione um produto abaixo para alterar nome, preço, descrição, foto, categoria e disponibilidade. Você também pode excluir produtos.</p>
 <form id="produtoForm" class="grid">
 <input type="hidden" id="produtoId">
 <div><label>Nome</label><input id="produtoNome" required></div>
@@ -49,7 +50,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;bor
 <div><label>URL da imagem</label><input id="produtoImagem" type="url" placeholder="https://..."></div>
 <div style="grid-column:1/-1"><label>Descrição</label><input id="produtoDescricao"></div>
 <div><label><input id="produtoAtivo" type="checkbox" checked style="width:auto"> Produto ativo</label></div>
-<div><button type="submit">Salvar produto</button> <button type="button" id="limparProduto" class="sec">Limpar</button></div>
+<div><button type="submit" id="salvarProdutoBtn">Cadastrar produto</button> <button type="button" id="limparProduto" class="sec">Limpar / cancelar edição</button></div>
 </form>
 <div id="produtosLista"></div>
 </section>
@@ -106,12 +107,13 @@ window.alternarCategoria=async(id,ativo)=>{const {error}=await db.from('categori
 async function carregarProdutos(){
  const {data,error}=await db.from('produtos').select('*').order('nome');
  if(error){msg('Erro ao carregar produtos: '+error.message);return}
- $('produtosLista').innerHTML=(data||[]).map(p=>'<div class="item"><b>'+esc(p.nome)+'</b> — '+brl(p.preco)+' · '+(p.ativo?'Ativo':'Inativo')+'<p class="muted">'+esc(p.descricao||'')+'</p><button class="sec" onclick="editarProduto(\''+esc(p.id)+'\')">Editar</button> <button class="sec" onclick="alternarProduto(\''+esc(p.id)+'\','+(!p.ativo)+')">Alterar status</button></div>').join('')||'<p class="muted">Nenhum produto cadastrado.</p>';
+ $('produtosLista').innerHTML=(data||[]).map(p=>'<div class="item"><b>'+esc(p.nome)+'</b> — '+brl(p.preco)+' · '+(p.ativo?'Ativo':'Inativo')+'<p class="muted">'+esc(p.descricao||'')+'</p><button class="sec" onclick="editarProduto(\''+esc(p.id)+'\')">Editar produto / preço</button> <button class="sec" onclick="alternarProduto(\''+esc(p.id)+'\','+(!p.ativo)+')">'+(p.ativo?'Desativar':'Ativar')+'</button> <button class="danger" onclick="excluirProduto(\''+esc(p.id)+'\')">Excluir produto</button></div>').join('')||'<p class="muted">Nenhum produto cadastrado.</p>';
  window.produtosCache=data||[];
 }
-window.editarProduto=id=>{const p=window.produtosCache.find(x=>String(x.id)===String(id));if(!p)return;$('produtoId').value=p.id;$('produtoNome').value=p.nome||'';$('produtoPreco').value=p.preco||0;$('produtoDescricao').value=p.descricao||'';$('produtoImagem').value=p.imagem_url||'';$('produtoCategoria').value=p.categoria_id||'';$('produtoAtivo').checked=!!p.ativo;window.scrollTo({top:0,behavior:'smooth'})};
+window.editarProduto=id=>{const p=window.produtosCache.find(x=>String(x.id)===String(id));if(!p)return;$('produtoId').value=p.id;$('produtoNome').value=p.nome||'';$('produtoPreco').value=p.preco??0;$('produtoDescricao').value=p.descricao||'';$('produtoImagem').value=p.imagem_url||'';$('produtoCategoria').value=p.categoria_id||'';$('produtoAtivo').checked=!!p.ativo;$('salvarProdutoBtn').textContent='Salvar alterações';msg('Editando: '+p.nome+'. Altere os campos acima e clique em Salvar alterações.');window.scrollTo({top:0,behavior:'smooth'})};
+window.excluirProduto=async id=>{const p=window.produtosCache.find(x=>String(x.id)===String(id));if(!p)return;if(!confirm('Tem certeza que deseja excluir o produto '+p.nome+'? Essa ação não pode ser desfeita.'))return;const {error}=await db.from('produtos').delete().eq('id',id);if(error){msg('Erro ao excluir produto: '+error.message);return}if(String($('produtoId').value)===String(id))$('limparProduto').click();await carregarProdutos();msg('Produto excluído do cardápio.')};
 window.alternarProduto=async(id,ativo)=>{const {error}=await db.from('produtos').update({ativo}).eq('id',id);if(error){msg(error.message);return}await carregarProdutos()};
-$('limparProduto').onclick=()=>{$('produtoForm').reset();$('produtoId').value='';$('produtoAtivo').checked=true};
+$('limparProduto').onclick=()=>{$('produtoForm').reset();$('produtoId').value='';$('produtoAtivo').checked=true;$('salvarProdutoBtn').textContent='Cadastrar produto';msg('')};
 $('produtoForm').onsubmit=async e=>{e.preventDefault();const row={nome:$('produtoNome').value.trim(),preco:Number($('produtoPreco').value),descricao:$('produtoDescricao').value.trim(),imagem_url:$('produtoImagem').value.trim()||null,categoria_id:$('produtoCategoria').value||null,ativo:$('produtoAtivo').checked};let q=$('produtoId').value?db.from('produtos').update(row).eq('id',$('produtoId').value):db.from('produtos').insert(row);const {error}=await q;if(error){msg('Erro ao salvar produto: '+error.message);return}$('limparProduto').click();await carregarProdutos();msg('Produto salvo com sucesso.')};
 async function carregarAdicionais(){
  const {data,error}=await db.from('adicionais').select('*').order('nome');
