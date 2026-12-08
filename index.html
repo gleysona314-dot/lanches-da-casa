@@ -168,7 +168,7 @@ async function enviar(){
   const {data:pedidoId,error:pedidoErro}=await db.rpc('criar_pedido',{p_pedido:{cliente_nome:nome,telefone,tipo_entrega:tipo,endereco:endereco||null,complemento:complemento||null,referencia:referencia||null,pagamento,troco:trocoValor||null,observacoes:obs||null},p_itens:itens});
   if(pedidoErro)throw new Error('Não foi possível registrar o pedido: '+pedidoErro.message);
   const pedidoCriado={id:pedidoId};
-  let mensagem='*NOVO PEDIDO - LANCHES DA CASA*%0A*Pedido #'+pedidoCriado.id+'*%0A%0A';
+  let mensagem='*NOVO PEDIDO - LANCHES DA CASA*%0A*Pedido #'+pedidoCriado.id+'*%0A%0A*Seu pedido foi registrado com sucesso!*%0A%0A*UTILIZE O NUMERO DO PEDIDO ACIMA E ACOMPANHE SEU PEDIDO* na opcao Acompanhar meu pedido em nosso site, informando tambem o telefone utilizado na compra.%0A%0A';
   mensagem+='*Cliente:* '+encodeURIComponent(nome)+'%0A*Telefone:* '+encodeURIComponent(telefone)+'%0A';
   mensagem+='*Tipo:* '+(tipo==='entrega'?'Entrega':'Retirada no local')+'%0A';
   if(tipo==='entrega'){mensagem+='*Endereço:* '+encodeURIComponent(endereco)+'%0A';if(complemento)mensagem+='*Complemento:* '+encodeURIComponent(complemento)+'%0A';if(referencia)mensagem+='*Referência:* '+encodeURIComponent(referencia)+'%0A'}
