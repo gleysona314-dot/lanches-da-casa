@@ -136,10 +136,10 @@ window.acompanharPedido=async function(){
   const {data,error}=await db.rpc('acompanhar_pedido',{p_pedido_id:Number(id),p_telefone:telefone});
   if(error)throw error;
   if(!data){out.innerHTML='<p class="notice">Não encontramos um pedido com esses dados. Confira o número e o telefone.</p>';return}
-  const etapas=[['recebido','Pedido recebido'],['em_preparacao','Em preparação'],['saiu_para_entrega','Saiu para entrega'],['entregue','Entregue']];
+  const etapas=[['recebido','Pedido recebido'],['em_preparo','Em preparação'],['saiu_para_entrega','Saiu para entrega'],['concluido','Concluído']];
   const statusAtual=String(data.status||'recebido').toLowerCase();
   const atual=etapas.findIndex(e=>e[0]===statusAtual);
-  const labels={recebido:'Pedido recebido',em_preparacao:'Em preparação',saiu_para_entrega:'Saiu para entrega',entregue:'Entregue',cancelado:'Pedido cancelado'};
+  const labels={recebido:'Pedido recebido',em_preparo:'Em preparação',saiu_para_entrega:'Saiu para entrega',concluido:'Pedido concluído',cancelado:'Pedido cancelado'};
   let html='<div class="notice"><strong>Pedido #'+esc(data.id)+'</strong><br>Status: <strong>'+esc(labels[statusAtual]||data.status)+'</strong><br>Total: '+money(data.total)+'</div>';
   if(statusAtual==='cancelado')html+='<p class="muted">Entre em contato com a loja caso tenha dúvidas.</p>';
   else html+='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:14px 0">'+etapas.map((e,i)=>'<div style="padding:10px 5px;text-align:center;border-radius:8px;background:'+(i<=atual?'#b87900':'#333')+';font-size:13px">'+(i<=atual?'✓ ':'')+esc(e[1])+'</div>').join('')+'</div>';
