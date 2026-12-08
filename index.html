@@ -34,7 +34,7 @@ small,.muted{color:var(--muted)}label{display:block;margin:12px 0 5px}input,sele
 <aside class="cart">
 <h2>Seu carrinho</h2><div id="cart"><p class="muted">Seu carrinho está vazio.</p></div>
 <div class="total" id="subtotal">Subtotal: R$ 0,00</div>
-<label>Tipo de pedido</label><select id="tipo" onchange="render()"><option value="entrega">Entrega (+ R$ 3,00)</option><option value="retirada">Retirada no local (grátis)</option></select>
+<label>Tipo de pedido</label><select id="tipo" onchange="render()"><option value="entrega">Entrega (+ R$ 2,00)</option><option value="retirada">Retirada no local (grátis)</option></select>
 <div class="total" id="total">Total: R$ 0,00</div>
 <h2>Dados do pedido</h2>
 <label>Nome</label><input id="nome" placeholder="Seu nome">
@@ -53,7 +53,7 @@ small,.muted{color:var(--muted)}label{display:block;margin:12px 0 5px}input,sele
 const SUPABASE_URL='https://fwipnejawxpzwyhllvcj.supabase.co';
 const SUPABASE_KEY='sb_publishable_LvLQ0YP8cCe7ClLOeGVU0Q_aa2dxSM8';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-const TAXA_ENTREGA=3;
+const TAXA_ENTREGA=2;
 const WHATSAPP_LOJA='556295725466';
 let cart=[],products=[],categories=[],extras=[],activeCategory='todos';
 const money=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
