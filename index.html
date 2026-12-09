@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lanches da Casa</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <style>
 :root{--bg:#101010;--panel:#1c1c1c;--gold:#f2a900;--text:#fff;--muted:#bbb}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
@@ -104,6 +104,10 @@ input:focus,select:focus,textarea:focus{border-color:#e8b84f;box-shadow:0 0 0 3p
 #trackBox{border-color:#594729}
 @media(max-width:760px){header{min-height:0;padding:24px 18px 36px}.header-inner{grid-template-columns:1fr;gap:8px}.brand-logo{width:min(82vw,340px);max-height:240px}.hero-copy{text-align:center;padding:0 4px 10px}.hero-copy h2{font-size:34px}.hero-copy p{font-size:14px}.hero-cta{padding:14px 18px}.section-heading h2{font-size:25px}main{margin:20px auto}main>section,.cart{padding:18px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+
+/* Melhorias de desempenho: evita fundo fixo pesado e adia renderização de cartões fora da tela */
+body{background-attachment:scroll!important}
+.product.product-with-photo{content-visibility:auto;contain-intrinsic-size:132px}
 
 /* Fundo abstrato premium, sem imagens de comida */
 body{background-color:#080808;background-image:linear-gradient(rgba(5,5,5,.82),rgba(5,5,5,.88)),url('fundo-premium.svg');background-position:center center;background-size:cover;background-attachment:fixed;background-repeat:no-repeat}
@@ -276,7 +280,7 @@ function renderFilters(){
 window.setCategory=id=>{activeCategory=id;renderFilters();renderProducts()};
 function renderProducts(){
  const shown=activeCategory==='todos'?products:products.filter(p=>String(p.categoria_id||'')===String(activeCategory));
- document.getElementById('products').innerHTML=shown.map(p=>'<article class="product product-with-photo">'+(p.imagem_url?'<img class="product-photo" src="'+esc(p.imagem_url)+'" alt="'+esc(p.nome)+'" loading="lazy">':'<div class="product-photo product-photo-empty" aria-label="Foto indisponível">LANCHES<br>DA CASA</div>')+'<div class="product-details"><strong>'+esc(p.nome)+'</strong><p>'+esc(p.descricao||'')+'</p><span class="price">'+money(p.preco)+'</span></div><button onclick="personalizar(\''+esc(p.id)+'\')">Adicionar</button></article>').join('')||'<p class="muted">Nenhum produto nesta categoria.</p>'
+ document.getElementById('products').innerHTML=shown.map(p=>'<article class="product product-with-photo">'+(p.imagem_url?'<img class="product-photo" src="'+esc(p.imagem_url)+'" alt="'+esc(p.nome)+'" loading="lazy" decoding="async">':'<div class="product-photo product-photo-empty" aria-label="Foto indisponível">LANCHES<br>DA CASA</div>')+'<div class="product-details"><strong>'+esc(p.nome)+'</strong><p>'+esc(p.descricao||'')+'</p><span class="price">'+money(p.preco)+'</span></div><button onclick="personalizar(\''+esc(p.id)+'\')">Adicionar</button></article>').join('')||'<p class="muted">Nenhum produto nesta categoria.</p>'
 }
 window.personalizar=id=>{
  const p=products.find(x=>String(x.id)===String(id));if(!p)return;
