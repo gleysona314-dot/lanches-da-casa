@@ -180,6 +180,15 @@ header,.site-hero,section,.cart,#trackBox,.info-panel{box-shadow:0 5px 16px #000
 button:hover,.hero-cta:hover{filter:brightness(1.04)!important}
 #products>.product{content-visibility:auto;contain-intrinsic-size:132px}
 
+
+/* Desempenho geral: minimizar trabalho gráfico em todos os dispositivos */
+html{scroll-behavior:auto!important}
+*,*:before,*:after{animation:none!important;transition:none!important}
+header,.site-hero,section,.cart,#trackBox,.info-panel,.product,button,.hero-cta{box-shadow:none!important}
+button:hover,.hero-cta:hover,.product:hover{transform:none!important;filter:none!important;box-shadow:none!important}
+input:focus,select:focus,textarea:focus{box-shadow:none!important}
+.product-photo{content-visibility:auto}
+
 </style>
 </head>
 <body>
