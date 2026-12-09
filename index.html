@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lanches da Casa</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;var fallback=document.createElement('script');fallback.src='https://unpkg.com/@supabase/supabase-js@2';document.head.appendChild(fallback)"></script>
+<link rel="preconnect" href="https://fwipnejawxpzwyhllvcj.supabase.co"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;var fallback=document.createElement('script');fallback.src='https://unpkg.com/@supabase/supabase-js@2';document.head.appendChild(fallback)"></script>
 <style>
 :root{--bg:#101010;--panel:#1c1c1c;--gold:#f2a900;--text:#fff;--muted:#bbb}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
@@ -189,6 +189,8 @@ button:hover,.hero-cta:hover,.product:hover{transform:none!important;filter:none
 input:focus,select:focus,textarea:focus{box-shadow:none!important}
 .product-photo{content-visibility:auto}
 
+/* Carregamento leve: evita baixar o fundo decorativo e usa apenas gradientes */
+body{background-image:linear-gradient(#050505b8,#050505d9),linear-gradient(135deg,#17120a,#080808)!important;background-attachment:scroll!important}
 </style>
 </head>
 <body>
