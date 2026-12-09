@@ -196,14 +196,14 @@ body{background-image:linear-gradient(#050505b8,#050505d9),linear-gradient(135de
 <body>
 <header id="inicio" class="site-hero">
  <nav class="top-nav" aria-label="Navegação principal">
-  <a class="nav-brand" href="#inicio"><img src="logo.svg" alt="Lanches da Casa"></a>
+  <a class="nav-brand" href="?pagina=inicio"><img src="logo.svg" alt="Lanches da Casa"></a>
   <div class="nav-links">
-   <a class="nav-active" href="#inicio"><span>⌂</span> Início</a>
-   <a href="#cardapio"><span>♜</span> Cardápio</a>
-   <a href="#sobre"><span>✦</span> Sobre Nós</a>
-   <a href="#contato"><span>◉</span> Contato</a>
+   <a data-page-link="inicio" href="?pagina=inicio"><span>⌂</span> Início</a>
+   <a data-page-link="cardapio" href="?pagina=cardapio"><span>♜</span> Cardápio</a>
+   <a data-page-link="sobre" href="?pagina=sobre"><span>✦</span> Sobre Nós</a>
+   <a data-page-link="acompanhar" href="?pagina=acompanhar"><span>◉</span> Acompanhar</a>
   </div>
-  <a class="nav-order" href="#carrinho"><span>🛒</span> Meu Pedido <b id="navCartCount">0</b></a>
+  <a class="nav-order" href="?pagina=pedido"><span>🛒</span> Meu Pedido <b id="navCartCount">0</b></a>
  </nav>
  <div class="hero-scene">
   <div class="hero-copy">
@@ -284,7 +284,7 @@ async function iniciarSupabase(){
 }
 const TAXA_ENTREGA=2;
 const WHATSAPP_LOJA='556295725466';
-let cart=[],products=[],categories=[],extras=[],productExtras=[],activeCategory='todos';
+let cart=(()=>{try{return JSON.parse(localStorage.getItem('ldc_carrinho')||'[]')}catch(e){return []}})(),products=[],categories=[],extras=[],productExtras=[],activeCategory='todos';
 const money=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function loadCatalog(){
@@ -354,6 +354,7 @@ function modal(html){
 }
 function fecharModal(){document.getElementById('modal')?.remove()}
 function render(){
+ try{localStorage.setItem('ldc_carrinho',JSON.stringify(cart))}catch(e){}
  const badge=document.getElementById('navCartCount');if(badge)badge.textContent=String(cart.length);
  const el=document.getElementById('cart');
  if(!cart.length)el.innerHTML='<p class="muted">Seu carrinho está vazio.</p>';
@@ -527,5 +528,43 @@ async function enviar(){
 }
 iniciarSupabase().then(loadCatalog).catch(error=>{console.error('Falha ao iniciar o cardápio:',error);document.getElementById('catalogMsg').textContent=error.message||'Não foi possível iniciar o cardápio. Atualize a página.';});
 </script>
+<script>
+(function(){
+ const params=new URLSearchParams(location.search);
+ const page=params.get('pagina')||'inicio';
+ const valid=['inicio','cardapio','pedido','acompanhar','sobre'];
+ const current=valid.includes(page)?page:'inicio';
+ document.body.dataset.page=current;
+ const hero=document.querySelector('.hero-scene');
+ const main=document.querySelector('main');
+ const catalog=document.getElementById('cardapio');
+ const cartPanel=document.getElementById('carrinho');
+ const track=document.getElementById('trackBox');
+ const info=document.querySelector('.info-sections');
+ document.querySelectorAll('[data-page-link]').forEach(a=>{if(a.dataset.pageLink===current)a.classList.add('nav-active')});
+ if(current!=='inicio')hero.style.display='none';
+ if(current==='inicio'){main.style.display='none';track.style.display='none';info.style.display='none'}
+ else if(current==='cardapio'){main.style.display='block';catalog.style.display='block';cartPanel.style.display='none';track.style.display='none';info.style.display='none'}
+ else if(current==='pedido'){main.style.display='block';catalog.style.display='none';cartPanel.style.display='block';track.style.display='none';info.style.display='none'}
+ else if(current==='acompanhar'){main.style.display='none';track.style.display='block';info.style.display='none'}
+ else if(current==='sobre'){main.style.display='none';track.style.display='none';info.style.display='grid'}
+ const titles={inicio:'Lanches da Casa',cardapio:'Cardápio | Lanches da Casa',pedido:'Meu Pedido | Lanches da Casa',acompanhar:'Acompanhar Pedido | Lanches da Casa',sobre:'Sobre Nós | Lanches da Casa'};
+ document.title=titles[current];
+ if(current==='inicio'){const cta=document.querySelector('.hero-cta');if(cta)cta.href='?pagina=cardapio'}
+ if(current==='cardapio'){const heading=document.querySelector('#cardapio .section-heading');if(heading)heading.insertAdjacentHTML('beforeend','<p><a class="page-action" href="?pagina=pedido">Ver meu carrinho e finalizar pedido →</a></p>')}
+})();
+</script>
 </body>
 </html>
+<style>
+body[data-page]:not([data-page="inicio"]) .site-hero{min-height:0;padding:0;background:linear-gradient(120deg,#090909,#211807);border-bottom:1px solid #b98732}
+body[data-page]:not([data-page="inicio"]) .top-nav{height:auto;min-height:92px}
+body[data-page="inicio"] .nav-links [data-page-link="inicio"]{padding:12px 21px;border:1px solid #f6d27e;border-radius:999px;background:linear-gradient(130deg,#ffe6a0,#d9941b 60%,#a9650a);color:#171006}
+body[data-page="cardapio"] main,body[data-page="pedido"] main{max-width:920px;min-height:60vh;margin:28px auto}
+body[data-page="cardapio"] main>section,body[data-page="pedido"] main>.cart{width:100%;position:static}
+body[data-page="pedido"] #carrinho{max-width:850px;margin:auto}
+body[data-page="acompanhar"] #trackBox{max-width:850px!important;min-height:50vh;margin:32px auto!important}
+body[data-page="sobre"] .info-sections{min-height:55vh;margin-top:36px}
+.page-action{display:inline-block;color:#ffdc91;font-weight:800;text-decoration:none;padding:8px 0}
+@media(max-width:650px){body[data-page]:not([data-page="inicio"]) .top-nav{padding:10px 12px}body[data-page]:not([data-page="inicio"]) .nav-links{order:3;width:100%;overflow-x:auto;justify-content:space-between}body[data-page]:not([data-page="inicio"]) .nav-links a{font-size:11px}body[data-page="cardapio"] main,body[data-page="pedido"] main{margin:18px auto}body[data-page="acompanhar"] #trackBox{margin:18px 12px!important}}
+</style>
