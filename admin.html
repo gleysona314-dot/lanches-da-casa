@@ -101,14 +101,15 @@ async function verificar(){
  const {data:{session}}=await db.auth.getSession();
  if(!session){$('login').classList.remove('hidden');$('app').classList.add('hidden');$('sair').classList.add('hidden');return}
  const {data,error}=await db.from('administradores').select('user_id').eq('user_id',session.user.id).maybeSingle();
- if(error||!data){await db.auth.signOut();$('loginMsg').textContent='Esta conta não possui acesso administrativo.';return}
+ if(error){$('loginMsg').textContent='Erro ao verificar acesso administrativo: '+error.message;return}
+ if(!data){await db.auth.signOut();$('loginMsg').textContent='Esta conta não possui acesso administrativo. Entre com a conta cadastrada como administradora.';return}
  $('login').classList.add('hidden');$('app').classList.remove('hidden');$('sair').classList.remove('hidden');
  await carregarTudo();
 }
 $('entrar').onclick=async()=>{
  $('loginMsg').textContent='Verificando acesso...';
  const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('senha').value});
- if(error){$('loginMsg').textContent='Não foi possível entrar. Confira e-mail e senha.';return}
+ if(error){$('loginMsg').textContent='Falha no login: '+error.message;return}
  await verificar();
 };
 $('esqueciSenha').onclick=async()=>{
