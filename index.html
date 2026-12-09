@@ -554,8 +554,7 @@ iniciarSupabase().then(loadCatalog).catch(error=>{console.error('Falha ao inicia
  if(current==='cardapio'){const heading=document.querySelector('#cardapio .section-heading');if(heading)heading.insertAdjacentHTML('beforeend','<p><a class="page-action" href="?pagina=pedido">Ver meu carrinho e finalizar pedido →</a></p>')}
 })();
 </script>
-</body>
-</html>
+
 <style>
 body[data-page]:not([data-page="inicio"]) .site-hero{min-height:0;padding:0;background:linear-gradient(120deg,#090909,#211807);border-bottom:1px solid #b98732}
 body[data-page]:not([data-page="inicio"]) .top-nav{height:auto;min-height:92px}
@@ -568,3 +567,6 @@ body[data-page="sobre"] .info-sections{min-height:55vh;margin-top:36px}
 .page-action{display:inline-block;color:#ffdc91;font-weight:800;text-decoration:none;padding:8px 0}
 @media(max-width:650px){body[data-page]:not([data-page="inicio"]) .top-nav{padding:10px 12px}body[data-page]:not([data-page="inicio"]) .nav-links{order:3;width:100%;overflow-x:auto;justify-content:space-between}body[data-page]:not([data-page="inicio"]) .nav-links a{font-size:11px}body[data-page="cardapio"] main,body[data-page="pedido"] main{margin:18px auto}body[data-page="acompanhar"] #trackBox{margin:18px 12px!important}}
 </style>
+
+</body>
+</html>
