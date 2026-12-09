@@ -175,7 +175,7 @@ async function carregarAdicionais(){
  const produtos=window.produtosCache||[];
  $('adicionaisLista').innerHTML=(data||[]).map(a=>{
   const nomes=(links||[]).filter(x=>String(x.adicional_id)===String(a.id)).map(x=>produtos.find(p=>String(p.id)===String(x.produto_id))?.nome).filter(Boolean);
-  return '<div class="item"><b>'+esc(a.nome)+'</b> — '+brl(a.preco)+' · limite '+esc(a.limite)+' · '+(a.ativo?'Ativo':'Inativo')+'<p class="muted">Disponível em: '+esc(nomes.join(', ')||'Nenhum produto selecionado')+'</p><button class="sec" onclick="editarAdicional(\\''+esc(a.id)+'\\')">Editar</button> <button class="sec" onclick="alternarAdicional(\\''+esc(a.id)+'\\','+(!a.ativo)+')">Alterar status</button> <button class="danger" onclick="excluirAdicional(\\''+esc(a.id)+'\\')">Excluir adicional</button></div>';
+  return '<div class="item"><b>'+esc(a.nome)+'</b> — '+brl(a.preco)+' · limite '+esc(a.limite)+' · '+(a.ativo?'Ativo':'Inativo')+'<p class="muted">Disponível em: '+esc(nomes.join(', ')||'Nenhum produto selecionado')+'</p><button class="sec" onclick="editarAdicional(\''+esc(a.id)+'\')">Editar</button> <button class="sec" onclick="alternarAdicional(\''+esc(a.id)+'\','+(!a.ativo)+')">Alterar status</button> <button class="danger" onclick="excluirAdicional(\''+esc(a.id)+'\')">Excluir adicional</button></div>';
  }).join('')||'<p class="muted">Nenhum adicional cadastrado.</p>';
 }
 window.editarAdicional=async id=>{
