@@ -183,12 +183,13 @@ window.excluirAdicional=async id=>{
 async function carregarPedidos(){
  const {data,error}=await db.from('pedidos').select('*').order('criado_em',{ascending:false}).limit(100);
  if(error){$('pedidosLista').textContent='Erro ao carregar pedidos: '+error.message;return}
+ window.pedidosCache=data||[];
  const limiteConclusao=Date.now()-15*60*1000;
  const pedidos=(data||[]).filter(p=>p.status!=='concluido'||(p.concluido_em&&new Date(p.concluido_em).getTime()>limiteConclusao));
  const ids=pedidos.map(p=>p.id);
  let itens=[];
  if(ids.length){const r=await db.from('itens_pedido').select('*').in('pedido_id',ids);if(r.error){$('pedidosLista').textContent='Pedidos carregados, mas não foi possível carregar os itens: '+r.error.message;return}itens=r.data||[]}
- $('pedidosLista').innerHTML='<table><thead><tr><th>Pedido</th><th>Cliente e entrega</th><th>Itens</th><th>Total</th><th>Status</th></tr></thead><tbody>'+pedidos.map(p=>{
+ $('pedidosLista').innerHTML='<table><thead><tr><th>Pedido</th><th>Cliente e entrega</th><th>Itens</th><th>Total</th><th>Status</th><th>Ações</th></tr></thead><tbody>'+pedidos.map(p=>{
   const lista=itens.filter(i=>String(i.pedido_id)===String(p.id));
   const resumo=lista.map(i=>esc(i.quantidade)+'x '+esc(i.produto_nome)+' — '+brl(i.subtotal)+(i.adicionais?'<br><small>'+esc(i.adicionais)+'</small>':'')).join('<br>')||'Itens não encontrados';
   const endereco=[p.endereco,p.complemento,p.referencia].filter(Boolean).join(' · ');
@@ -196,10 +197,22 @@ async function carregarPedidos(){
   const opcoesStatus=aguardandoPagamento?['aguardando_pagamento','cancelado']:(p.tipo_entrega==='retirada'?['recebido','em_preparo','pronto_para_retirada','concluido','cancelado']:['recebido','em_preparo','saiu_para_entrega','concluido','cancelado']);
   const nomesStatus={aguardando_pagamento:'Aguardando pagamento',recebido:'Pedido recebido',em_preparo:'Em preparação',saiu_para_entrega:'Saiu para entrega',pronto_para_retirada:'PRONTO PARA A RETIRADA',concluido:'Concluído',cancelado:'Cancelado'};
   const situacaoPagamento=p.gateway==='infinitepay'?(p.status_pagamento==='pago'?'Pagamento confirmado':'Aguardando pagamento'):'';
-  return '<tr><td>#'+esc(p.id)+'<br><small>'+esc(p.criado_em||p.created_at||'')+'</small><br><small>'+esc(p.tipo_entrega==='retirada'?'Retirada no local':'Entrega')+'</small></td><td>'+esc(p.nome_cliente||p.cliente_nome||'')+'<br>'+esc(p.telefone||'')+'<br>'+esc(endereco)+'</td><td>'+resumo+'</td><td>'+brl(p.total)+'<br><small>Taxa: '+brl(p.taxa_entrega)+'</small><br><small>'+esc(p.pagamento||'')+'</small><br><small>'+esc(situacaoPagamento)+'</small></td><td><select onchange="mudarStatus(\''+esc(p.id)+'\',this.value)">'+opcoesStatus.map(s=>'<option value="'+s+'" '+(p.status===s?'selected':'')+'>'+nomesStatus[s]+'</option>').join('')+'</select></td></tr>';
+  return '<tr><td>#'+esc(p.id)+'<br><small>'+esc(p.criado_em||p.created_at||'')+'</small><br><small>'+esc(p.tipo_entrega==='retirada'?'Retirada no local':'Entrega')+'</small></td><td>'+esc(p.nome_cliente||p.cliente_nome||'')+'<br>'+esc(p.telefone||'')+'<br>'+esc(endereco)+'</td><td>'+resumo+'</td><td>'+brl(p.total)+'<br><small>Taxa: '+brl(p.taxa_entrega)+'</small><br><small>'+esc(p.pagamento||'')+'</small><br><small>'+esc(situacaoPagamento)+'</small></td><td><select onchange="mudarStatus(\''+esc(p.id)+'\',this.value)">'+opcoesStatus.map(s=>'<option value="'+s+'" '+(p.status===s?'selected':'')+'>'+nomesStatus[s]+'</option>').join('')+'</select></td><td><button class="danger" onclick="excluirPedido(\''+esc(p.id)+'\')">Apagar pedido</button></td></tr>';
  }).join('')+'</tbody></table>';
  if(!pedidos.length)$('pedidosLista').innerHTML='<p class="muted">Nenhum pedido aguardando atendimento no momento.</p>';
 }
+window.excluirPedido=async(id)=>{
+ const identificacao='#'+id;
+ if(!confirm('ATENÇÃO: deseja apagar permanentemente o pedido '+identificacao+' e os itens associados? Esta ação não pode ser desfeita.'))return;
+ if(!confirm('Confirme novamente: apagar '+identificacao+' definitivamente?'))return;
+ msg('Apagando pedido '+identificacao+'...');
+ const {error:erroItens}=await db.from('itens_pedido').delete().eq('pedido_id',id);
+ if(erroItens){msg('Não foi possível apagar os itens do pedido: '+erroItens.message);return}
+ const {error}=await db.from('pedidos').delete().eq('id',id);
+ if(error){msg('Os itens foram removidos, mas não foi possível apagar o pedido: '+error.message);await carregarPedidos();return}
+ msg('Pedido '+identificacao+' apagado.');
+ await carregarPedidos();
+};
 window.mudarStatus=async(id,status)=>{
  const {data:pedido,error:consultaErro}=await db.from('pedidos').select('gateway,status_pagamento').eq('id',id).maybeSingle();
  if(consultaErro||!pedido){msg('Não foi possível conferir o pagamento deste pedido.');carregarPedidos();return}
