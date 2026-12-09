@@ -316,7 +316,7 @@ window.personalizar=id=>{
    html+='<label>'+esc(a.nome)+' — '+money(a.preco)+' cada</label><select id="extra'+i+'"><option value="0">Não adicionar</option>'+Array.from({length:limit},(_,n)=>'<option value="'+(n+1)+'">'+(n+1)+' unidade(s)</option>').join('')+'</select>';
   });
  }else html+='<p class="muted">Este produto não possui adicionais disponíveis.</p>';
- html+='<button onclick="addPersonalizado(\\''+esc(p.id)+'\\')">Adicionar ao carrinho</button> <button class="secondary" onclick="fecharModal()">Cancelar</button>';
+  html+='<button onclick="addPersonalizado('+Number(p.id)+')">Adicionar ao carrinho</button> <button class="secondary" onclick="fecharModal()">Cancelar</button>';
  modal(html);
 };
 window.addPersonalizado=id=>{
