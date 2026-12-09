@@ -550,6 +550,7 @@ iniciarSupabase().then(loadCatalog).catch(error=>{console.error('Falha ao inicia
  else if(current==='sobre'){main.style.display='none';track.style.display='none';info.style.display='grid'}
  const titles={inicio:'Lanches da Casa',cardapio:'Cardápio | Lanches da Casa',pedido:'Meu Pedido | Lanches da Casa',acompanhar:'Acompanhar Pedido | Lanches da Casa',sobre:'Sobre Nós | Lanches da Casa'};
  document.title=titles[current];
+ if(typeof render==='function')render();
  if(current==='inicio'){const cta=document.querySelector('.hero-cta');if(cta)cta.href='?pagina=cardapio'}
  if(current==='cardapio'){const heading=document.querySelector('#cardapio .section-heading');if(heading)heading.insertAdjacentHTML('beforeend','<p><a class="page-action" href="?pagina=pedido">Ver meu carrinho e finalizar pedido →</a></p>')}
 })();
