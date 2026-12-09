@@ -170,6 +170,16 @@ html{scroll-behavior:smooth;scroll-padding-top:24px}
 .product-details .price{display:inline-block;margin-top:3px}
 .product-with-photo>button{white-space:nowrap}
 @media(max-width:540px){.product.product-with-photo{grid-template-columns:88px minmax(0,1fr);gap:11px;padding:11px}.product-photo{width:88px;height:88px}.product-details strong{font-size:15px}.product-details p{font-size:12px}.product-with-photo>button{grid-column:2;justify-self:start;padding:9px 15px}}
+
+/* Otimizações para rolagem e renderização em celulares e computadores */
+body{background-attachment:scroll!important}
+.site-hero:before{background:none!important;opacity:0!important}
+header,.site-hero,section,.cart,#trackBox,.info-panel{box-shadow:0 5px 16px #0005!important}
+.product,.product:hover,button,button:hover,.hero-cta,.hero-cta:hover{transform:none!important;filter:none!important;transition:none!important;box-shadow:0 3px 10px #0004!important}
+.product:hover{border-color:#514936!important}
+button:hover,.hero-cta:hover{filter:brightness(1.04)!important}
+#products>.product{content-visibility:auto;contain-intrinsic-size:132px}
+
 </style>
 </head>
 <body>
