@@ -257,7 +257,7 @@ const SUPABASE_KEY='sb_publishable_LvLQ0YP8cCe7ClLOeGVU0Q_aa2dxSM8';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const TAXA_ENTREGA=2;
 const WHATSAPP_LOJA='556295725466';
-let cart=[],products=[],categories=[],extras=[],activeCategory='todos';
+let cart=[],products=[],categories=[],extras=[],productExtras=[],activeCategory='todos';
 const money=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function loadCatalog(){
@@ -267,7 +267,9 @@ async function loadCatalog(){
   db.from('adicionais').select('*').eq('ativo',true).order('nome')
  ]);
  if(p.error){document.getElementById('catalogMsg').textContent='Não foi possível carregar o cardápio: '+p.error.message;return}
- products=p.data||[];categories=c.error?[]:(c.data||[]);extras=a.error?[]:(a.data||[]);
+ const linksResult=await db.from('produto_adicionais').select('produto_id,adicional_id');
+ if(linksResult.error){document.getElementById('catalogMsg').textContent='Não foi possível carregar os adicionais dos produtos: '+linksResult.error.message;return}
+ products=p.data||[];categories=c.error?[]:(c.data||[]);extras=a.error?[]:(a.data||[]);productExtras=linksResult.data||[];
  document.getElementById('catalogMsg').textContent=products.length?'Escolha seus produtos e personalize com os adicionais disponíveis.':'Ainda não há produtos ativos no cardápio.';
  renderFilters();renderProducts();
 }
@@ -281,23 +283,29 @@ function renderProducts(){
  const shown=activeCategory==='todos'?products:products.filter(p=>String(p.categoria_id||'')===String(activeCategory));
  document.getElementById('products').innerHTML=shown.map(p=>'<article class="product product-with-photo">'+(p.imagem_url?'<img class="product-photo" src="'+esc(p.imagem_url)+'" alt="'+esc(p.nome)+'" loading="lazy" decoding="async">':'<div class="product-photo product-photo-empty" aria-label="Foto indisponível">LANCHES<br>DA CASA</div>')+'<div class="product-details"><strong>'+esc(p.nome)+'</strong><p>'+esc(p.descricao||'')+'</p><span class="price">'+money(p.preco)+'</span></div><button onclick="personalizar(\''+esc(p.id)+'\')">Adicionar</button></article>').join('')||'<p class="muted">Nenhum produto nesta categoria.</p>'
 }
+function adicionaisDoProduto(produtoId){
+ const ids=productExtras.filter(x=>String(x.produto_id)===String(produtoId)).map(x=>String(x.adicional_id));
+ return extras.filter(a=>ids.includes(String(a.id)));
+}
 window.personalizar=id=>{
  const p=products.find(x=>String(x.id)===String(id));if(!p)return;
+ const extrasProduto=adicionaisDoProduto(p.id);
  let html='<h3>'+esc(p.nome)+'</h3><p>'+money(p.preco)+'</p>';
- if(extras.length){
+ if(extrasProduto.length){
   html+='<p>Escolha os adicionais (opcional):</p>';
-  extras.forEach((a,i)=>{
+  extrasProduto.forEach((a,i)=>{
    const limit=Math.max(1,Number(a.limite)||1);
    html+='<label>'+esc(a.nome)+' — '+money(a.preco)+' cada</label><select id="extra'+i+'"><option value="0">Não adicionar</option>'+Array.from({length:limit},(_,n)=>'<option value="'+(n+1)+'">'+(n+1)+' unidade(s)</option>').join('')+'</select>';
   });
- }else html+='<p class="muted">Sem adicionais disponíveis no momento.</p>';
- html+='<button onclick="addPersonalizado(\''+esc(p.id)+'\')">Adicionar ao carrinho</button> <button class="secondary" onclick="fecharModal()">Cancelar</button>';
+ }else html+='<p class="muted">Este produto não possui adicionais disponíveis.</p>';
+ html+='<button onclick="addPersonalizado(\\''+esc(p.id)+'\\')">Adicionar ao carrinho</button> <button class="secondary" onclick="fecharModal()">Cancelar</button>';
  modal(html);
 };
 window.addPersonalizado=id=>{
  const p=products.find(x=>String(x.id)===String(id));if(!p)return;
+ const extrasProduto=adicionaisDoProduto(p.id);
  const selected=[];let addPrice=0;
- extras.forEach((a,i)=>{const qty=Number(document.getElementById('extra'+i)?.value||0);if(qty){selected.push(qty+'x '+a.nome);addPrice+=qty*Number(a.preco||0)}});
+ extrasProduto.forEach((a,i)=>{const qty=Number(document.getElementById('extra'+i)?.value||0);if(qty){selected.push(qty+'x '+a.nome);addPrice+=qty*Number(a.preco||0)}});
  cart.push({name:p.nome,price:Number(p.preco)+addPrice,basePrice:Number(p.preco),details:selected.join(', '),quantity:1});
  fecharModal();render();
 };
