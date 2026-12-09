@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lanches da Casa</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;var fallback=document.createElement('script');fallback.src='https://unpkg.com/@supabase/supabase-js@2';document.head.appendChild(fallback)"></script>
 <style>
 :root{--bg:#101010;--panel:#1c1c1c;--gold:#f2a900;--text:#fff;--muted:#bbb}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
@@ -254,24 +254,42 @@ html{scroll-behavior:smooth;scroll-padding-top:24px}
 <script>
 const SUPABASE_URL='https://fwipnejawxpzwyhllvcj.supabase.co';
 const SUPABASE_KEY='sb_publishable_LvLQ0YP8cCe7ClLOeGVU0Q_aa2dxSM8';
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let db;
+async function iniciarSupabase(){
+ const inicio=Date.now();
+ while(!window.supabase?.createClient && Date.now()-inicio<12000) await new Promise(resolve=>setTimeout(resolve,200));
+ if(!window.supabase?.createClient) throw new Error('Não foi possível carregar a conexão do cardápio. Verifique sua internet e atualize a página.');
+ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+}
 const TAXA_ENTREGA=2;
 const WHATSAPP_LOJA='556295725466';
 let cart=[],products=[],categories=[],extras=[],productExtras=[],activeCategory='todos';
 const money=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function loadCatalog(){
- const [p,c,a]=await Promise.all([
-  db.from('produtos').select('*').eq('ativo',true).order('nome'),
-  db.from('categorias').select('*').eq('ativo',true).order('nome'),
-  db.from('adicionais').select('*').eq('ativo',true).order('nome')
- ]);
- if(p.error){document.getElementById('catalogMsg').textContent='Não foi possível carregar o cardápio: '+p.error.message;return}
- const linksResult=await db.from('produto_adicionais').select('produto_id,adicional_id');
- products=p.data||[];categories=c.error?[]:(c.data||[]);extras=a.error?[]:(a.data||[]);productExtras=linksResult.error?[]:(linksResult.data||[]);
- if(linksResult.error)console.error('Não foi possível carregar os vínculos dos adicionais:',linksResult.error.message);
- document.getElementById('catalogMsg').textContent=products.length?'Escolha seus produtos e personalize com os adicionais disponíveis.':'Ainda não há produtos ativos no cardápio.';
- renderFilters();renderProducts();
+ const msg=document.getElementById('catalogMsg');
+ try{
+  const p=await Promise.race([
+   db.from('produtos').select('*').eq('ativo',true).order('nome'),
+   new Promise((_,reject)=>setTimeout(()=>reject(new Error('A conexão demorou demais para responder.')),15000))
+  ]);
+  if(p.error)throw p.error;
+  products=p.data||[];
+  const [c,a,linksResult]=await Promise.all([
+   db.from('categorias').select('*').eq('ativo',true).order('nome'),
+   db.from('adicionais').select('*').eq('ativo',true).order('nome'),
+   db.from('produto_adicionais').select('produto_id,adicional_id')
+  ]);
+  categories=c.error?[]:(c.data||[]);
+  extras=a.error?[]:(a.data||[]);
+  productExtras=linksResult.error?[]:(linksResult.data||[]);
+  if(linksResult.error)console.error('Não foi possível carregar os vínculos dos adicionais:',linksResult.error.message);
+  msg.textContent=products.length?'Escolha seus produtos e personalize com os adicionais disponíveis.':'Ainda não há produtos ativos no cardápio.';
+  renderFilters();renderProducts();
+ }catch(error){
+  console.error('Erro ao carregar o cardápio:',error);
+  msg.textContent='Não foi possível carregar o cardápio: '+(error.message||'verifique sua conexão e tente novamente.');
+ }
 }
 function renderFilters(){
  const el=document.getElementById('filters');
@@ -486,7 +504,7 @@ async function enviar(){
   button.disabled=false;button.textContent='Confirmar pedido e finalizar pagamento';
  }
 }
-loadCatalog();
+iniciarSupabase().then(loadCatalog).catch(error=>{console.error('Falha ao iniciar o cardápio:',error);document.getElementById('catalogMsg').textContent=error.message||'Não foi possível iniciar o cardápio. Atualize a página.';});
 </script>
 </body>
 </html>
