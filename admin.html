@@ -82,7 +82,7 @@ th{color:#ffdf9a;background:#211b11;font-size:13px;letter-spacing:.4px}
 <div id="produtosLista"></div>
 </section>
 <section id="tab-categorias" class="panel hidden"><h2>Categorias</h2><form id="categoriaForm" class="grid"><input type="hidden" id="categoriaId"><div><label>Nome da categoria</label><input id="categoriaNome" required></div><div><label><input id="categoriaAtiva" type="checkbox" checked style="width:auto"> Ativa</label><button id="salvarCategoriaBtn">Adicionar categoria</button> <button type="button" class="sec" id="cancelarCategoria">Limpar</button></div></form><div id="categoriasLista"></div></section>
-<section id="tab-adicionais" class="panel hidden"><h2>Adicionais</h2><form id="adicionalForm" class="grid"><input type="hidden" id="adicionalId"><div><label>Nome</label><input id="adicionalNome" required></div><div><label>Preço (R$)</label><input id="adicionalPreco" type="number" min="0" step="0.01" required></div><div><label>Limite por pedido</label><input id="adicionalLimite" type="number" min="1" value="3" required></div><div><label><input id="adicionalAtivo" type="checkbox" checked style="width:auto"> Ativo</label><button id="salvarAdicionalBtn">Adicionar adicional</button> <button type="button" class="sec" id="cancelarAdicional">Limpar</button></div></form><div id="adicionaisLista"></div></section>
+<section id="tab-adicionais" class="panel hidden"><h2>Adicionais</h2><p class="muted">Escolha em quais lanches/produtos cada adicional ficará disponível. O cliente verá somente os adicionais selecionados para o produto que escolher.</p><form id="adicionalForm" class="grid"><input type="hidden" id="adicionalId"><div><label>Nome do adicional</label><input id="adicionalNome" required></div><div><label>Preço (R$)</label><input id="adicionalPreco" type="number" min="0" step="0.01" required></div><div><label>Limite por pedido</label><input id="adicionalLimite" type="number" min="1" value="3" required></div><div style="grid-column:1/-1"><label>Em qual lanche/produto deseja cadastrar este adicional?</label><div id="adicionalProdutos" class="grid"></div><small>Marque um ou mais produtos. O adicional aparecerá somente neles.</small></div><div><label><input id="adicionalAtivo" type="checkbox" checked style="width:auto"> Ativo</label><button id="salvarAdicionalBtn">Adicionar adicional</button> <button type="button" class="sec" id="cancelarAdicional">Limpar</button></div></form><div id="adicionaisLista"></div></section>
 <section id="tab-pedidos" class="panel hidden"><h2>Pedidos</h2><p class="muted">Pedidos em andamento aparecem normalmente. Pedidos concluídos ficam visíveis por 15 minutos e depois saem desta lista. Os registros continuam guardados no banco de dados.</p><button id="atualizarPedidos" class="sec">Atualizar lista</button><div id="avisoCancelamento" class="notice hidden" role="status" aria-live="polite"></div><div id="pedidosLista" class="tablewrap"></div></section>
 <p id="appMsg" class="muted"></p>
 </section>
@@ -161,14 +161,47 @@ $('produtoArquivo').onchange=()=>{const f=$('produtoArquivo').files[0];if(!f)ret
 $('removerFotoProduto').onclick=()=>{produtoImagemAtual=null;$('produtoArquivo').value='';mostrarPreviewProduto(null)};
 $('limparProduto').onclick=()=>{$('produtoForm').reset();$('produtoId').value='';produtoImagemAtual=null;mostrarPreviewProduto(null);$('produtoAtivo').checked=true;$('salvarProdutoBtn').textContent='Cadastrar produto';msg('')};
 $('produtoForm').onsubmit=async e=>{e.preventDefault();let imagemUrl=produtoImagemAtual;const arquivo=$('produtoArquivo').files[0];if(arquivo){const ext=(arquivo.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');const caminho='produtos/'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext;const up=await db.storage.from('produtos').upload(caminho,arquivo,{cacheControl:'3600',upsert:false,contentType:arquivo.type});if(up.error){msg('Não foi possível enviar a foto. Verifique se o armazenamento de imagens foi configurado no Supabase: '+up.error.message);return}imagemUrl=db.storage.from('produtos').getPublicUrl(caminho).data.publicUrl;}const row={nome:$('produtoNome').value.trim(),preco:Number($('produtoPreco').value),descricao:$('produtoDescricao').value.trim(),imagem_url:imagemUrl,categoria_id:$('produtoCategoria').value||null,ativo:$('produtoAtivo').checked};let q=$('produtoId').value?db.from('produtos').update(row).eq('id',$('produtoId').value):db.from('produtos').insert(row);const {error}=await q;if(error){msg('Erro ao salvar produto: '+error.message);return}$('limparProduto').click();await carregarProdutos();msg('Produto salvo com sucesso.')};
+function desenharProdutosDoAdicional(selecionados=[]){
+ const escolhidos=new Set((selecionados||[]).map(String));
+ const lista=window.produtosCache||[];
+ $('adicionalProdutos').innerHTML=lista.length?lista.map(p=>'<label class="item" style="display:flex;align-items:center;gap:9px"><input type="checkbox" name="adicionalProduto" value="'+esc(p.id)+'" '+(escolhidos.has(String(p.id))?'checked':'')+' style="width:auto;margin:0"> '+esc(p.nome)+(p.ativo?'':' (inativo)')+'</label>').join(''):'<p class="muted">Cadastre um produto primeiro na aba Produtos.</p>';
+}
 async function carregarAdicionais(){
  const {data,error}=await db.from('adicionais').select('*').order('nome');
  if(error){msg('Erro ao carregar adicionais: '+error.message);return}
- $('adicionaisLista').innerHTML=(data||[]).map(a=>'<div class="item"><b>'+esc(a.nome)+'</b> — '+brl(a.preco)+' · limite '+esc(a.limite)+' · '+(a.ativo?'Ativo':'Inativo')+' <button class="sec" onclick="editarAdicional(\''+esc(a.id)+'\')">Editar</button> <button class="sec" onclick="alternarAdicional(\''+esc(a.id)+'\','+(!a.ativo)+')">Alterar status</button> <button class="danger" onclick="excluirAdicional(\''+esc(a.id)+'\')">Excluir adicional</button></div>').join('')||'<p class="muted">Nenhum adicional cadastrado.</p>';
+ const {data:links,error:linkError}=await db.from('produto_adicionais').select('produto_id,adicional_id');
+ if(linkError){msg('Erro ao carregar os produtos vinculados aos adicionais: '+linkError.message);return}
+ const produtos=window.produtosCache||[];
+ $('adicionaisLista').innerHTML=(data||[]).map(a=>{
+  const nomes=(links||[]).filter(x=>String(x.adicional_id)===String(a.id)).map(x=>produtos.find(p=>String(p.id)===String(x.produto_id))?.nome).filter(Boolean);
+  return '<div class="item"><b>'+esc(a.nome)+'</b> — '+brl(a.preco)+' · limite '+esc(a.limite)+' · '+(a.ativo?'Ativo':'Inativo')+'<p class="muted">Disponível em: '+esc(nomes.join(', ')||'Nenhum produto selecionado')+'</p><button class="sec" onclick="editarAdicional(\\''+esc(a.id)+'\\')">Editar</button> <button class="sec" onclick="alternarAdicional(\\''+esc(a.id)+'\\','+(!a.ativo)+')">Alterar status</button> <button class="danger" onclick="excluirAdicional(\\''+esc(a.id)+'\\')">Excluir adicional</button></div>';
+ }).join('')||'<p class="muted">Nenhum adicional cadastrado.</p>';
 }
-window.editarAdicional=async id=>{const {data,error}=await db.from('adicionais').select('*').eq('id',id).maybeSingle();if(error){msg(error.message);return}if(!data)return;$('adicionalId').value=data.id;$('adicionalNome').value=data.nome||'';$('adicionalPreco').value=data.preco??0;$('adicionalLimite').value=data.limite??3;$('adicionalAtivo').checked=!!data.ativo;$('salvarAdicionalBtn').textContent='Salvar alterações';tabs('adicionais');msg('Editando adicional: '+data.nome)};
-$('cancelarAdicional').onclick=()=>{$('adicionalForm').reset();$('adicionalId').value='';$('adicionalLimite').value=3;$('adicionalAtivo').checked=true;$('salvarAdicionalBtn').textContent='Adicionar adicional'};
-$('adicionalForm').onsubmit=async e=>{e.preventDefault();const row={nome:$('adicionalNome').value.trim(),preco:Number($('adicionalPreco').value),limite:Number($('adicionalLimite').value),ativo:$('adicionalAtivo').checked};const q=$('adicionalId').value?db.from('adicionais').update(row).eq('id',$('adicionalId').value):db.from('adicionais').insert(row);const {error}=await q;if(error){msg('Erro ao salvar adicional: '+error.message);return}$('cancelarAdicional').click();await carregarAdicionais();msg('Adicional salvo com sucesso.')};
+window.editarAdicional=async id=>{
+ const {data,error}=await db.from('adicionais').select('*').eq('id',id).maybeSingle();
+ if(error){msg(error.message);return}if(!data)return;
+ const {data:links,error:linkError}=await db.from('produto_adicionais').select('produto_id').eq('adicional_id',id);
+ if(linkError){msg('Não foi possível carregar os produtos deste adicional: '+linkError.message);return}
+ $('adicionalId').value=data.id;$('adicionalNome').value=data.nome||'';$('adicionalPreco').value=data.preco??0;$('adicionalLimite').value=data.limite??3;$('adicionalAtivo').checked=!!data.ativo;
+ desenharProdutosDoAdicional((links||[]).map(x=>x.produto_id));
+ $('salvarAdicionalBtn').textContent='Salvar alterações';tabs('adicionais');msg('Editando adicional: '+data.nome);
+};
+$('cancelarAdicional').onclick=()=>{$('adicionalForm').reset();$('adicionalId').value='';$('adicionalLimite').value=3;$('adicionalAtivo').checked=true;$('salvarAdicionalBtn').textContent='Adicionar adicional';desenharProdutosDoAdicional((window.produtosCache||[]).map(p=>p.id))};
+$('adicionalForm').onsubmit=async e=>{
+ e.preventDefault();
+ const produtoIds=[...document.querySelectorAll('input[name="adicionalProduto"]:checked')].map(x=>x.value);
+ if(!produtoIds.length){msg('Selecione pelo menos um lanche/produto para este adicional.');return}
+ const row={nome:$('adicionalNome').value.trim(),preco:Number($('adicionalPreco').value),limite:Number($('adicionalLimite').value),ativo:$('adicionalAtivo').checked};
+ let adicionalId=$('adicionalId').value;
+ if(adicionalId){const {error}=await db.from('adicionais').update(row).eq('id',adicionalId);if(error){msg('Erro ao salvar adicional: '+error.message);return}}
+ else{const {data,error}=await db.from('adicionais').insert(row).select('id').single();if(error){msg('Erro ao cadastrar adicional: '+error.message);return}adicionalId=data.id}
+ const {error:delError}=await db.from('produto_adicionais').delete().eq('adicional_id',adicionalId);
+ if(delError){msg('O adicional foi salvo, mas não foi possível atualizar os produtos: '+delError.message);return}
+ const novosVinculos=produtoIds.map(produto_id=>({produto_id,adicional_id:adicionalId}));
+ const {error:insertError}=await db.from('produto_adicionais').insert(novosVinculos);
+ if(insertError){msg('O adicional foi salvo, mas houve erro ao vincular os produtos: '+insertError.message);return}
+ $('cancelarAdicional').click();await carregarAdicionais();msg('Adicional salvo e vinculado aos produtos selecionados.');
+};
 window.alternarAdicional=async(id,ativo)=>{const {error}=await db.from('adicionais').update({ativo}).eq('id',id);if(error){msg(error.message);return}await carregarAdicionais()};
 window.excluirAdicional=async id=>{
  const {data,error:buscaErro}=await db.from('adicionais').select('nome').eq('id',id).maybeSingle();
@@ -177,8 +210,7 @@ window.excluirAdicional=async id=>{
  if(!confirm('Tem certeza que deseja excluir o adicional "'+data.nome+'"?'))return;
  const {error}=await db.from('adicionais').delete().eq('id',id);
  if(error){msg('Erro ao excluir adicional: '+error.message);return}
- await carregarAdicionais();
- msg('Adicional excluído com sucesso.')
+ await carregarAdicionais();msg('Adicional excluído com sucesso.');
 };
 async function carregarPedidos(){
  const {data,error}=await db.from('pedidos').select('*').order('criado_em',{ascending:false}).limit(100);
