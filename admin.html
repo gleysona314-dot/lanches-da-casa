@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Painel administrativo | Lanches da Casa</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fwipnejawxpzwyhllvcj.supabase.co"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 
 /* Identidade premium Lanches da Casa — painel administrativo */
@@ -58,6 +58,8 @@ button:hover{transform:none!important;filter:none!important;box-shadow:none!impo
 #produtosLista>.item,#categoriasLista>.item,#adicionaisLista>.item,#pedidosLista tr{content-visibility:auto;contain-intrinsic-size:90px}
 input:focus,select:focus,textarea:focus{box-shadow:none!important}
 
+/* Carregamento leve: fundo sem imagem externa ou camada fixa */
+body{background-image:linear-gradient(135deg,#080706,#17120a,#080706)!important;background-attachment:scroll!important}
 </style>
 </head>
 <body>
@@ -278,7 +280,7 @@ window.mudarStatus=async(id,status)=>{
  carregarPedidos();
 };
 $('atualizarPedidos').onclick=carregarPedidos;
-setInterval(()=>{const painel=$('tab-pedidos');if(document.visibilityState==='visible'&&painel&&!painel.classList.contains('hidden'))carregarPedidos()},15000);
+setInterval(()=>{const painel=$('tab-pedidos');const campoEmEdicao=document.activeElement&&['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName);if(document.visibilityState==='visible'&&painel&&!painel.classList.contains('hidden')&&!campoEmEdicao)carregarPedidos()},60000);
 verificar();
 </script>
 </body>
