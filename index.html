@@ -268,8 +268,8 @@ async function loadCatalog(){
  ]);
  if(p.error){document.getElementById('catalogMsg').textContent='Não foi possível carregar o cardápio: '+p.error.message;return}
  const linksResult=await db.from('produto_adicionais').select('produto_id,adicional_id');
- if(linksResult.error){document.getElementById('catalogMsg').textContent='Não foi possível carregar os adicionais dos produtos: '+linksResult.error.message;return}
- products=p.data||[];categories=c.error?[]:(c.data||[]);extras=a.error?[]:(a.data||[]);productExtras=linksResult.data||[];
+ products=p.data||[];categories=c.error?[]:(c.data||[]);extras=a.error?[]:(a.data||[]);productExtras=linksResult.error?[]:(linksResult.data||[]);
+ if(linksResult.error)console.error('Não foi possível carregar os vínculos dos adicionais:',linksResult.error.message);
  document.getElementById('catalogMsg').textContent=products.length?'Escolha seus produtos e personalize com os adicionais disponíveis.':'Ainda não há produtos ativos no cardápio.';
  renderFilters();renderProducts();
 }
