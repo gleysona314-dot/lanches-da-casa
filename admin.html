@@ -49,6 +49,15 @@ th{color:#ffdf9a;background:#211b11;font-size:13px;letter-spacing:.4px}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 
  .product-admin-row{display:flex;align-items:center;gap:16px}.admin-product-thumb,.admin-product-placeholder{width:112px;height:88px;flex:0 0 112px;object-fit:cover;border-radius:9px;border:1px solid #80602b}.admin-product-placeholder{display:grid;place-items:center;background:#0c0b09;color:#b9b0a1;font-size:12px}.admin-product-info{min-width:0}@media(max-width:520px){.product-admin-row{align-items:flex-start;gap:10px}.admin-product-thumb,.admin-product-placeholder{width:82px;height:76px;flex-basis:82px}}
+
+/* Desempenho: reduzir repintura durante digitação, cliques e rolagem */
+html{scroll-behavior:auto!important}
+*,*:before,*:after{animation:none!important;transition:none!important}
+.admin-header,.panel,.item{box-shadow:none!important}
+button:hover{transform:none!important;filter:none!important;box-shadow:none!important}
+#produtosLista>.item,#categoriasLista>.item,#adicionaisLista>.item,#pedidosLista tr{content-visibility:auto;contain-intrinsic-size:90px}
+input:focus,select:focus,textarea:focus{box-shadow:none!important}
+
 </style>
 </head>
 <body>
