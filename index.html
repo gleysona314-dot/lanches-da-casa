@@ -254,6 +254,8 @@ body{background-image:linear-gradient(#050505b8,#050505d9),linear-gradient(135de
 <div id="campoTroco" style="display:none"><label>Precisa de troco para quanto?</label><input id="troco" placeholder="Ex.: R$ 50,00"></div>
 <label>Observações</label><textarea id="obs" rows="2" placeholder="Alguma observação?"></textarea>
 <button class="full" id="finalizar" onclick="enviar()">Confirmar pedido e finalizar pagamento</button>
+<button class="full secondary" id="finalizarZap" onclick="enviar(true)" style="margin-top:10px;border:1px solid #25d366;color:#d8ffe4">💬 Combinar pagamento manual pelo WhatsApp</button>
+<p class="muted" style="font-size:12px;margin-top:7px">Prefere combinar diretamente com a loja? Use este botão para enviar seu pedido pelo WhatsApp, sem abrir o pagamento online.</p>
 <div id="confirmacaoPedido" aria-live="polite"></div>
 <p class="muted">Ao confirmar, seu pedido será registrado e o WhatsApp da loja será aberto para combinar ou confirmar o pagamento.</p>
 </aside>
@@ -440,7 +442,7 @@ window.acompanharPedido=async function(){
 setInterval(()=>{if(document.visibilityState==='visible'&&pedidoAcompanhado){const el=document.getElementById('tempoCancelar');if(el){const restante=prazoCancelamento(pedidoAcompanhado.id)-Date.now();if(restante>0)el.textContent=Math.ceil(restante/1000)+' segundos';else atualizarAcompanhamento(true)} }},1000);
 setInterval(()=>{if(document.visibilityState==='visible'&&pedidoAcompanhado)atualizarAcompanhamento(true)},8000);
 
-async function enviar(){
+async function enviar(pagamentoManualZap=false){
  if(!cart.length)return alert('Adicione pelo menos um produto.');
  const nome=document.getElementById('nome').value.trim(),telefone=document.getElementById('telefone').value.trim();
  const tipo=document.getElementById('tipo').value,endereco=document.getElementById('endereco').value.trim();
@@ -450,10 +452,12 @@ async function enviar(){
  if(!telefone)return alert('Informe seu telefone ou WhatsApp.');
  if(tipo==='entrega'&&!endereco)return alert('Informe o endereço para entrega.');
  if(pagamento==='Dinheiro'&&!trocoValor&&!confirm('Não informou o valor para troco. Deseja continuar sem troco?'))return;
- const online=pagamento==='PIX'||pagamento==='Cartão de crédito';
+ const pagamentoPedido=pagamentoManualZap?'A combinar pelo WhatsApp':pagamento;
+ const online=!pagamentoManualZap&&(pagamento==='PIX'||pagamento==='Cartão de crédito');
  const subtotal=cart.reduce((a,x)=>a+x.price,0),taxa=tipo==='entrega'?TAXA_ENTREGA:0,total=subtotal+taxa;
  const button=document.getElementById('finalizar');
  button.disabled=true;button.textContent=online?'Preparando pagamento...':'Registrando pedido...';
+ const zapButton=document.getElementById('finalizarZap');if(zapButton){zapButton.disabled=true;zapButton.textContent='Preparando pedido...'}
  let janela=null;
  try{
   const itens=cart.map(x=>({produto_nome:x.name,quantidade:1,preco_unitario:x.price,adicionais:x.details||''}));
@@ -491,7 +495,7 @@ async function enviar(){
   }
   const whatsappWindow=window.open('about:blank','_blank');
   janela=whatsappWindow;
-  const {data:pedidoId,error:pedidoErro}=await db.rpc('criar_pedido',{p_pedido:{cliente_nome:nome,telefone,tipo_entrega:tipo,endereco:endereco||null,complemento:complemento||null,referencia:referencia||null,pagamento,troco:trocoValor||null,observacoes:obs||null},p_itens:itens});
+  const {data:pedidoId,error:pedidoErro}=await db.rpc('criar_pedido',{p_pedido:{cliente_nome:nome,telefone,tipo_entrega:tipo,endereco:endereco||null,complemento:complemento||null,referencia:referencia||null,pagamento:pagamentoPedido,troco:pagamentoManualZap?null:(trocoValor||null),observacoes:obs||null},p_itens:itens});
   if(pedidoErro)throw new Error('Não foi possível registrar o pedido: '+pedidoErro.message);
   const pedidoCriado={id:pedidoId};
   localStorage.setItem('ldc_pedido_'+pedidoId,JSON.stringify({createdAt:Date.now(),telefone,tipo}));
@@ -508,8 +512,8 @@ async function enviar(){
   }
   linhasMensagem.push('','*ITENS DO PEDIDO*');
   cart.forEach((x,i)=>{linhasMensagem.push((i+1)+'. '+x.name+' - '+money(x.price));if(x.details)linhasMensagem.push('   '+x.details)});
-  linhasMensagem.push('','*Subtotal:* '+money(subtotal),'*Taxa de entrega:* '+money(taxa),'*TOTAL:* '+money(total),'*Pagamento:* '+pagamento);
-  if(pagamento==='Dinheiro'&&trocoValor)linhasMensagem.push('*Troco para:* '+trocoValor);
+  linhasMensagem.push('','*Subtotal:* '+money(subtotal),'*Taxa de entrega:* '+money(taxa),'*TOTAL:* '+money(total),'*Pagamento:* '+pagamentoPedido);
+  if(!pagamentoManualZap&&pagamento==='Dinheiro'&&trocoValor)linhasMensagem.push('*Troco para:* '+trocoValor);
   if(obs)linhasMensagem.push('*Observações:* '+obs);
   const linkWhatsApp='https://wa.me/'+WHATSAPP_LOJA+'?text='+encodeURIComponent(linhasMensagem.join('\n'));
   if(whatsappWindow)whatsappWindow.location.href=linkWhatsApp;
@@ -524,6 +528,7 @@ async function enviar(){
   alert(err.message||'Não foi possível finalizar o pedido.');
  }finally{
   button.disabled=false;button.textContent='Confirmar pedido e finalizar pagamento';
+  const zapButton=document.getElementById('finalizarZap');if(zapButton){zapButton.disabled=false;zapButton.textContent='💬 Combinar pagamento manual pelo WhatsApp'}
  }
 }
 iniciarSupabase().then(loadCatalog).catch(error=>{console.error('Falha ao iniciar o cardápio:',error);document.getElementById('catalogMsg').textContent=error.message||'Não foi possível iniciar o cardápio. Atualize a página.';});
