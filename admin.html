@@ -205,13 +205,22 @@ window.excluirPedido=async(id)=>{
  const identificacao='#'+id;
  if(!confirm('ATENÇÃO: deseja apagar permanentemente o pedido '+identificacao+' e os itens associados? Esta ação não pode ser desfeita.'))return;
  if(!confirm('Confirme novamente: apagar '+identificacao+' definitivamente?'))return;
- msg('Apagando pedido '+identificacao+'...');
- const {error:erroItens}=await db.from('itens_pedido').delete().eq('pedido_id',id);
- if(erroItens){msg('Não foi possível apagar os itens do pedido: '+erroItens.message);return}
- const {error}=await db.from('pedidos').delete().eq('id',id);
- if(error){msg('Os itens foram removidos, mas não foi possível apagar o pedido: '+error.message);await carregarPedidos();return}
- msg('Pedido '+identificacao+' apagado.');
- await carregarPedidos();
+ const mostrarResultado=t=>{msg(t);alert(t)};
+ try{
+  msg('Apagando pedido '+identificacao+'...');
+  const {data:itensApagados,error:erroItens}=await db.from('itens_pedido').delete().eq('pedido_id',id).select('id');
+  if(erroItens){mostrarResultado('Não foi possível apagar os itens do pedido: '+erroItens.message);return}
+  const {data:pedidoApagado,error}=await db.from('pedidos').delete().eq('id',id).select('id');
+  if(error){mostrarResultado('Não foi possível apagar o pedido: '+error.message);await carregarPedidos();return}
+  if(!pedidoApagado||pedidoApagado.length===0){
+   mostrarResultado('O Supabase não confirmou a exclusão do pedido. Isso normalmente significa falta de permissão DELETE (política RLS) ou que o pedido não foi encontrado. Nenhum pedido foi confirmado como apagado.');
+   await carregarPedidos();return;
+  }
+  mostrarResultado('Pedido '+identificacao+' apagado com sucesso. Itens removidos: '+(itensApagados||[]).length+'.');
+  await carregarPedidos();
+ }catch(e){
+  mostrarResultado('Falha ao tentar apagar o pedido: '+(e?.message||String(e)));
+ }
 };
 window.mudarStatus=async(id,status)=>{
  const {data:pedido,error:consultaErro}=await db.from('pedidos').select('gateway,status_pagamento').eq('id',id).maybeSingle();
