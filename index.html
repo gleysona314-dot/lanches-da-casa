@@ -283,7 +283,7 @@ async function iniciarSupabase(){
  if(!window.supabase?.createClient) throw new Error('Não foi possível carregar a conexão do cardápio. Verifique sua internet e atualize a página.');
  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 }
-const TAXA_ENTREGA=2;
+const TAXA_ENTREGA=3;
 const WHATSAPP_LOJA='556295725466';
 let cart=(()=>{try{return JSON.parse(localStorage.getItem('ldc_carrinho')||'[]')}catch(e){return []}})(),products=[],categories=[],extras=[],productExtras=[],activeCategory='todos';
 const money=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -478,7 +478,7 @@ async function enviar(){
   linhasMensagem.push('','*Subtotal:* '+money(subtotal),'*Taxa de entrega:* '+money(taxa),'*TOTAL:* '+money(total),'*Forma de pagamento escolhida:* '+pagamento);
   if(pagamento==='Dinheiro'&&trocoValor)linhasMensagem.push('*Troco para:* '+trocoValor);
   if(obs)linhasMensagem.push('*Observações:* '+obs);
-  const linkWhatsApp='https://wa.me/'+WHATSAPP_LOJA+'?text='+encodeURIComponent(linhasMensagem.join('\\n'));
+  const linkWhatsApp='https://wa.me/'+WHATSAPP_LOJA+'?text='+encodeURIComponent(linhasMensagem.join('\n'));
   if(janela)janela.location.href=linkWhatsApp;
   const confirmacao=document.getElementById('confirmacaoPedido');
   confirmacao.innerHTML='<div class="notice" style="margin-top:14px;border:1px solid var(--gold)"><h3 style="color:var(--gold);margin:0 0 8px">Pedido confirmado!</h3><p>Seu número do pedido é:</p><p style="font-size:28px;font-weight:bold;margin:8px 0">#'+esc(pedidoId)+'</p><p>Guarde esse número para acompanhar seu pedido. O telefone informado na compra também será usado na consulta.</p><p class="muted">O WhatsApp da loja foi aberto para enviar os detalhes do pedido e combinar o pagamento.</p></div>';
