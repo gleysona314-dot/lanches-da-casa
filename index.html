@@ -283,7 +283,7 @@ async function iniciarSupabase(){
  if(!window.supabase?.createClient) throw new Error('Não foi possível carregar a conexão do cardápio. Verifique sua internet e atualize a página.');
  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 }
-const TAXA_ENTREGA=3;
+const TAXA_ENTREGA=2;
 const WHATSAPP_LOJA='556295725466';
 let cart=(()=>{try{return JSON.parse(localStorage.getItem('ldc_carrinho')||'[]')}catch(e){return []}})(),products=[],categories=[],extras=[],productExtras=[],activeCategory='todos';
 const money=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
